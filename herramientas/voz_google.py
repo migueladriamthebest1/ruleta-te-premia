@@ -25,7 +25,7 @@ def pedir(ruta,cuerpo=None):
             t=e.read().decode(errors='replace')[:400]
             if e.code==429:
                 if i<1 and not re.search('day|daily',t,re.I):time.sleep(float(os.environ.get('ESPERA','65')));continue
-                raise SinCupo(t)
+                print('Google, límite:',t);raise SinCupo(t)
             if e.code>=500 and i<2:time.sleep(10);continue
             raise Rechazo(f'Google respondió {e.code}: {t}')
 def hablar(texto,voz,modelo):
@@ -89,9 +89,9 @@ def cortar_palabras(x,sr,textos):
 lim=lambda s:re.sub('[^a-z ]','',unicodedata.normalize('NFD',s.lower())).strip()
 par=lambda a,b:difflib.SequenceMatcher(None,lim(a),lim(b)).ratio()
 clave=lambda s:lim(s).replace(' ','')
-def lote(textos,voz,modelo):
+def lote(textos,voz,modelo,union='\n\n<short pause>\n\n'):
     """Pide todo en una sola solicitud, corta y comprueba cada frase."""
-    x,sr=hablar('\n\n<short pause>\n\n'.join(textos),voz,modelo);fin=[(0,None,'')]*len(textos)
+    x,sr=hablar(union.join(textos),voz,modelo);fin=[(0,None,'')]*len(textos)
     print(f'Audio de {len(x)/sr:.0f} s para {len(textos)} frases')
     for f in(cortar(x,sr,len(textos)),cortar_palabras(x,sr,textos)):
         if not f:continue
@@ -151,23 +151,29 @@ def poner(cual):
         for k in ks:ix['_'+k]=['base',len(b),len(res[k])];b+=res[k]
         open(VOZ+'base.mp3','wb').write(b);est={'voz':voz,'probados':{}}
     nom=[n.strip() for n in open(RAIZ+'/herramientas/nombres.txt') if n.strip()];P=est['probados'];cupo=True
-    while cupo:
+    modelos=[M,'gemini-3.8-flash-lite-tts'];formas=[('\n',LOTE),(' ',24),('\n\n<short pause>\n\n',14)];malos=0  # si Google rechaza una forma de pedir, prueba la siguiente
+    while True:
         L=[];v=set()
         for n in nom:
             k=clave(n)
             if k and k+'1' not in ix and P.get(k,0)<2 and k not in v:L.append(n);v.add(k)
         if not L:break
-        L=sorted(L,key=lambda n:P.get(clave(n),0))[:LOTE]
-        try:y,sr=lote([f'¡Hola, {n}!' for n in L],voz,M)
-        except SinCupo:cupo=False;break
+        u,cuantos=formas[0];L=sorted(L,key=lambda n:P.get(clave(n),0))[:cuantos]
+        try:y,sr=lote([f'¡Hola, {n}!' for n in L],voz,modelos[0],u)
+        except SinCupo:
+            modelos.pop(0)
+            if modelos:continue
+            cupo=False;break
         except Rechazo as e:
-            print(e);y,sr=[None]*len(L),0
+            print(e);malos+=1;formas.append(formas.pop(0))
+            if malos>3:cupo=False;break
+            continue
         for n,c in zip(L,y):
             k=clave(n);P[k]=P.get(k,0)+1
             if c is None:continue
             f=VOZ+k[0]+'.mp3';b=open(f,'rb').read() if os.path.exists(f) else b'';m=mp3(c,sr);ix[k+'1']=[k[0],len(b),len(m)];open(f,'wb').write(b+m)
     ix['_v']=str(int(time.time()));json.dump(ix,open(VOZ+'indice.json','w'),separators=(',',':'));json.dump(est,open(F,'w'),indent=1)
-    t=sum(k.endswith('1') and k[0]!='_' for k in ix);aviso(f'Voz puesta: {voz}. Dice {t} de {len(set(map(clave,nom)))} nombres.'+('' if cupo else ' Se acabó el cupo de Google por hoy: ejecútalo mañana con la misma voz para completar los que faltan.'))
+    t=sum(k.endswith('1') and k[0]!='_' for k in ix);aviso(f'Voz puesta: {voz}. Dice {t} de {len(set(map(clave,nom)))} nombres.'+('' if cupo else ' Google no aceptó más por hoy: ejecútalo mañana con la misma voz para completar los que faltan.'))
 if __name__=='__main__':
     if not CLAVE:raise SystemExit('Falta la clave: crea el secreto GEMINI_API_KEY en los ajustes del repositorio.')
     try:muestras() if sys.argv[1]=='muestras' else poner(sys.argv[2].strip())
