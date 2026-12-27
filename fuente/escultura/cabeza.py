@@ -1,15 +1,15 @@
 from base import *
-E_=.272;EC=lambda s:(s*E_,-.06,.475);R=.205  # ojos
-eu=lambda a:.55*np.sqrt(np.clip(1-(a/np.where(a<0,.76,.86))**2,0,1))**.85+.085*a
-el=lambda a:-.45*np.sqrt(np.clip(1-(a/np.where(a<0,.76,.86))**2,0,1))+.085*a
+E_=.272;EC=lambda s:(s*E_,-.06,.472);R=.212  # ojos
+eu=lambda a:.57*np.sqrt(np.clip(1-(a/np.where(a<0,.68,.86))**2,0,1))**.85+.085*a
+el=lambda a:-.45*np.sqrt(np.clip(1-(a/np.where(a<0,.68,.86))**2,0,1))+.085*a
 ym=lambda x:-.516+.70*x*x+.006*np.cos(x*22)*np.exp(-(x/.09)**2)
 def ang(p,s):
     q=p-A(*EC(s));l=np.maximum(ln(q),1e-6);return np.arctan2(q[...,0]*s,q[...,2])-.10,np.arcsin(np.clip(q[...,1]/l,-1,1)),l
 def cab(p):
     x,y,z=p[...,0],p[...,1],p[...,2];m=np.stack([np.abs(x),y,z],-1)
-    d=smin(ell(p,(0,.20,-.13),(.70,.68,.80)),ell(p,(0,-.20,.10),(.60,.60,.575)),.35)
-    d=smin(d,ell(p,(0,-.70,.335),(.135,.11,.14)),.34)
-    d=smin(d,ell(m,(.29,-.34,.36),(.25,.21,.225)),.20)
+    d=smin(ell(p,(0,.20,-.13),(.70,.68,.80)),ell(p,(0,-.20,.10),(.525,.63,.575)),.35)
+    d=smin(d,ell(p,(0,-.715,.345),(.115,.105,.135)),.34)
+    d=smin(d,ell(m,(.268,-.315,.37),(.225,.195,.225)),.20)
     d=smax(d,-ell(m,(.27,.055,.80),(.20,.10,.17)),.20)                     # cuenca, solo arriba
     d=smin(d,ell(m,(.24,.165,.515),(.15,.045,.07)),.18)
     d=smin(d,cap(p,(0,-1.75,-.34),(0,-.5,-.18),.215,.19),.16)
@@ -26,7 +26,7 @@ def cab(p):
     # párpados reales: cáscara sobre el globo con abertura almendrada
     for s in(-1,1):
         a,b,l=ang(p,s);front=p[...,2]>EC(s)[2]-.05
-        wf=ss(p[...,2],EC(s)[2]-.02,EC(s)[2]+.10)*(1-ss(np.abs(a),1.0,1.35));d=d+(smin(d,l-(R+.030),.07+.055*ss(-b,-.15,.45))-d)*wf
+        wf=ss(p[...,2],EC(s)[2]-.02,EC(s)[2]+.10)*(1-ss(np.abs(a),.86,1.62));d=d+(smin(d,l-(R+.030),.07+.055*ss(-b,-.15,.45))-d)*wf
         ple=np.exp(-((b-(eu(a)+.21))/.045)**2)*np.exp(-((l-R-.04)/.05)**2)*(np.abs(a)<1.0)*front;d=d+ple*.011  # pliegue
         d=np.maximum(d,-(l-0)+(R+.002));op=np.minimum(eu(a)-b,b-el(a))*l;d=np.where(front&(np.abs(a)<.9),np.maximum(d,np.minimum(op,(R+.12)-l)),d)
     sl=np.maximum.reduce([np.abs(y-ym(x))-.012*np.sqrt(np.clip(1-(x/.175)**2,0,1)),np.abs(x)-.170,.30-z]);d=np.maximum(d,-sl);d=np.maximum(d,-ell(p,(0,-.52,.36),(.19,.12,.20)))
@@ -46,7 +46,7 @@ def construir(partes=False):
     ble=np.zeros_like(p);zona=np.zeros(len(p),bool)
     for s in(-1,1):
         a,b,l=ang(p,s);k=(p[:,2]>EC(s)[2]-.04)&(l<R+.075)&(np.abs(a)<1.05);c=mix(c,hexa('#cf8069'),.36*k*ss(b,-.1,.15)*(1-ss(b,.55,.85)))
-        bor=np.minimum(np.abs(b-eu(a)),np.abs(b-el(a)));c=mix(c,hexa('#b5604f'),.55*k*np.exp(-(bor/.05)**2)*(np.abs(a)<.95));c=mix(c,hexa('#2a130c'),.92*k*np.exp(-((b-eu(a)-.015)/.034)**2)*(np.abs(a)<.84))
+        bor=np.minimum(np.abs(b-eu(a)),np.abs(b-el(a)));c=mix(c,hexa('#c07a66'),.45*k*np.exp(-(bor/.05)**2)*(a>-.66)*(a<.84));c=mix(c,hexa('#2a130c'),.92*k*np.exp(-((b-eu(a)-.015)/.034)**2)*(a>-.64)*(a<.84))
         et=eu(a)+.36;w=np.clip((et-b)/(et-eu(a)),0,1)*(b>(eu(a)+el(a))/2)*k*(1-ss(np.abs(a),.80,1.02));w=np.where(b<=eu(a)+.03,k*1.*(b>(eu(a)+el(a))/2)*(1-ss(np.abs(a),.84,1.0)),w);nb=b-w*(eu(a)-el(a))*.90
         w2=np.clip((b-(el(a)-.3))/.3,0,1)*(b<=(eu(a)+el(a))/2)*k*(1-ss(np.abs(a),.80,1.02));nb=nb+w2*(eu(a)-el(a))*.09
         aa=a+.10;L=l;new=np.stack([s*np.sin(aa)*np.cos(nb)*L,np.sin(nb)*L,np.cos(aa)*np.cos(nb)*L],-1)+A(*EC(s));ble=np.where((k&((w+w2)>0))[:,None],new-p,ble)
@@ -56,7 +56,7 @@ def construir(partes=False):
     dentro=(ln((p-A(0,-.52,.36))/A(.207,.137,.217))<1)&(p[:,2]<.575);c=mix(c,hexa('#4d1016'),dentro*1.)
     na=gau(q,(.028,-.306,.69),.02);c=mix(c,hexa('#8f4a3a'),.7*na)
     rng=np.random.default_rng(4)
-    for _ in range(30):
+    for _ in range(0):
         x=rng.choice([-1,1])*rng.uniform(.17,.42);y=-.2-rng.uniform(0,.13)+.1*abs(x);i=np.argmin((p[:,0]-x)**2+(p[:,1]-y)**2+100*(p[:,2]<.3));c=mix(c,hexa('#c07a58'),.24*gau(p,p[i],rng.uniform(.008,.013)))
     c=c*(1-(1-ao)[:,None]*A(.55,.78,.84))
     # gestos
@@ -75,12 +75,12 @@ def construir(partes=False):
     for s in(-1,1):
         C=A(*EC(s))
         def pos(a,b,l):return C+l*np.array([s*np.sin(a+.10)*np.cos(b),np.sin(b),np.cos(a+.10)*np.cos(b)])
-        for i in range(38):
-            a=-.60+1.40*i/37+rng.uniform(-.022,.022);b=float(eu(a));lg=(.020+.044*ss(np.array(a),-.5,.6))*rng.uniform(.72,1.2);da=.10+.42*a+rng.uniform(-.22,.22)
+        for i in range(56):
+            a=-.50+1.30*i/55+rng.uniform(-.022,.022);b=float(eu(a));lg=(.016+.036*ss(np.array(a),-.4,.6))*rng.uniform(.72,1.2);da=.10+.42*a+rng.uniform(-.22,.22)
             P=[pos(a,b+.02,R+.020),pos(a+da*lg*1.2,b-.02,R+.034+lg*.5),pos(a+da*lg*3.2,b+.10+lg*1.1,R+.036+lg*.95)]
             g_=-(float(eu(a))-float(el(a)))*.90
             def mb(V,g_=g_,C=C):q=V-C;c_,s_=np.cos(g_),np.sin(g_);y=q[:,1]*c_+q[:,2]*s_;z=-q[:,1]*s_+q[:,2]*c_;return np.stack([q[:,0],y,z],-1).astype(F)+C-V
-            pelo(P,.0044,osc,mb,lambda V:np.zeros_like(V))
+            pelo(P,.0036,osc,mb,lambda V:np.zeros_like(V))
         for i in range(13):
             a=-.1+.85*i/12;b=float(el(a));P=[pos(a,b-.02,R+.026),pos(a+.03+.05*a,b-.05,R+.040)];pelo(P,.0026,mix(osc[None],hexa('#7a4430'),np.array([.45]))[0],lambda V:np.zeros_like(V),lambda V:np.zeros_like(V))
         # superficie para apoyar la ceja
@@ -90,6 +90,4 @@ def construir(partes=False):
             f=rng.uniform(0,1);v=rng.uniform(-1,1);gr=.021*(1-f)**.55+.004;x0=s*(.115+.335*f);y0=.200+.062*np.sin(np.pi*min(f*.80+.10,1))-.055*f*f+v*gr;lg=.050*(1-.35*f);dx=s*lg*(.55+.45*f);dy=lg*(.62*(1-f)-.32*f-.25*v)
             P=[(x0+dx*k,y0+dy*k-.006*k*k,sobre(x0+dx*k,y0+dy*k)+.005+.006*np.sin(np.pi*k)) for k in(0,.5,1)]
             pelo(P,.0046,hexa('#54301f')*rng.uniform(.8,1.25),lambda V:np.zeros_like(V),lambda V:np.zeros_like(V)+A(0,.018,0))
-    for s in(-1,1): # lagrimal
-        C=A(*EC(s));V,N,T,_=bola(10);V=V*A(.034,.028,.03)+C+(R-.012)*np.array([s*np.sin(-.70),-.035,np.cos(-.70)]);k=len(V);z0=np.zeros((k,3),F);pel.append([V.astype(F),N,T,np.repeat(hexa('#e0a08c')[None],k,0),z0,z0,z0,z0])
     return une([M]+pel) if not partes else (M,une(pel))

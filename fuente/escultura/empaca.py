@@ -9,7 +9,7 @@ P={}
 M,pel=cabeza.construir(True);M=dec(M,.42,.03);P['cab']=une([M,pel])
 (H,ME),Q=pelo.construir(True);p,n,t,c,u=H;c0=A(0,.1,-.1)
 ok=((n*(p-c0)).sum(-1)>-.02);t=t[ok[t].any(1)];k=np.unique(t);r=np.full(len(p),-1);r[k]=np.arange(len(k));H=[p[k],n[k],r[t],c[k],u[k]];P['pelo']=une([dec(H,.40),ME]);P['cola']=Q
-R=cuerpo.construir();P['torso']=dec(R['torso'],.30);P['logo']=R['logo'];P['manga']=dec(R['manga'],.30);P['brazo']=dec(R['brazo'],.36);P['pant']=dec(R['pant'],.26);P['zapato']=dec(R['zapato'],.5)
+R=cuerpo.construir();P['torso']=une([dec(R['torso'],.62),R['cuello']]);P['logo']=R['logo'];P['manga']=dec(R['manga'],.6);P['brazo']=dec(R['brazo'],.36);P['pant']=dec(R['pant'],.26);P['zapato']=dec(R['zapato'],.5)
 h={};b=b''
 def pon(a):
     global b

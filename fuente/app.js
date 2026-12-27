@@ -110,6 +110,18 @@ async function boot(){
   // ---------- Estado y fotograma ----------
   let busy=false,run=null,base=.35,lastS=-1,kick=0,tick=()=>{};
   const pose=(a,b,k)=>a.clone().lerp(b,cl(k,0,1)),hL=V(-.255,.10,.075),pL=V(-1,-.1,-.75),pR=V(1,-.35,-.45),mira=V(),v1=V(),v2=V(),look=V();
+  // ---------- Labios ----------
+  // Cada letra tiene su forma de boca: [abre, estira, redondea]. Se reparten sobre la parte sonora de la voz.
+  const BOCA={a:[.92,.25,0],e:[.55,.55,0],i:[.28,.85,0],o:[.60,0,.85],u:[.28,0,1],m:[0,.1,0],b:[0,.1,0],p:[0,.1,0],f:[.10,.3,0],v:[.04,.2,0],s:[.16,.5,0],z:[.16,.5,0],c:[.22,.3,0],t:[.20,.35,0],d:[.24,.3,0],n:[.22,.3,0],'ñ':[.22,.5,0],l:[.32,.3,0],r:[.28,.25,0],j:[.36,.2,0],g:[.32,.15,.1],k:[.30,.2,0],q:[.3,.2,0],x:[.24,.4,0],y:[.22,.6,0],w:[.24,0,.9]};
+  const TX={_hola:'hola',_gracias:'gracias por tu pedido, vamos a girar la ruleta',_gira:'gira, gira, gira, que sera',_felic:'felicitaciones',_fin:'gracias por preferir droguerias los andes','_p-muestras':'te ganaste unas muestras','_p-lapicero':'te ganaste un lapicero','_p-obsequio':'te ganaste un obsequio sorpresa','_p-termo':'te ganaste un termo','_p-caramanola':'te ganaste una caramañola','_p-mug':'te ganaste un mug','_p-neceser':'te ganaste un neceser','_p-paraguas':'te ganaste un paraguas','_p-domicilio':'tu domicilio te sale gratis','_p-mayor':'el premio mayor es tuyo'};
+  function labios(k,env){const L=[],s=(TX[k]||(k.endsWith('2')?'felicitaciones ':'hola ')+k.slice(0,-1)).replace(/g([ei])/g,'j$1').replace(/([qg])u(?=[ei])/g,'$1').replace(/ch|ll/g,'y').replace(/rr/g,'r').replace(/h/g,'');
+    // las comas son pausas: cada trozo del texto cae en su trozo sonoro si el audio las tiene
+    const on=env.map((v,i)=>Math.max(v,env[i-1]||0,env[i+1]||0)>.06),Z=[];let a=-1,c=0;for(let i=0;i<=on.length;i++){if(on[i]){if(a<0)a=i;c=0}else if(a>=0&&(++c>5||i===on.length)){Z.push([a,i-c+1]);a=-1;c=0}}
+    const tr=s.split(',').map(x=>[...x].filter(q=>BOCA[q])),peso=q=>'aeiou'.includes(q)?1.55:.8,K=[],reparte=(l,zs)=>{const tot=zs.reduce((n,z)=>n+z[1]-z[0],0),sum=l.reduce((n,q)=>n+peso(q),0);let w=0;for(const q of l){let m=(w+peso(q)/2)/sum*tot;w+=peso(q);for(const z of zs){const d=z[1]-z[0];if(m<=d){K.push([(z[0]+m)/50,...BOCA[q]]);break}m-=d}}};
+    if(!Z.length)return K;if(tr.length>1&&Z.length>=tr.length){ // corta en los silencios más largos
+      const h=Z.slice(1).map((z,i)=>[z[0]-Z[i][1],i+1]).sort((x,y)=>y[0]-x[0]).slice(0,tr.length-1).map(x=>x[1]).sort((x,y)=>x-y);let q=0;tr.forEach((l,i)=>{const f=h[i]??Z.length;reparte(l,Z.slice(q,f));q=f})}else reparte(tr.flat(),Z);return K}
+  const F3=[0,0,0];function forma(t){F3.fill(0);const s=SEG.find(s=>t>=s.at-.05&&t<s.at+s.d+.08);if(!s||!s.K||!s.K.length)return F3;const x=t-s.at+.03,K=s.K;let i=0;while(i<K.length-1&&K[i+1][0]<x)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],u=b===a?0:cl((x-a[0])/Math.max(.02,b[0]-a[0]),0,1),e=u*u*(3-2*u),j=Math.max(0,Math.floor(x*50)),so=Math.max(s.env[j]||0,s.env[j-2]||0,s.env[j+2]||0),v=cl(so*5,0,1)*(.62+.38*Math.min(1,so*1.5));
+    F3[0]=mix(a[1],b[1],e)*v;F3[1]=mix(a[2],b[2],e)*v;F3[2]=mix(a[3],b[3],e)*v;return F3}
   const speaking=t=>SEG.some(s=>t>=s.at&&t<s.at+s.d),mouth=t=>{const s=SEG.find(s=>t>=s.at&&t<s.at+s.d);if(!s)return 0;const x=(t-s.at)*50,i=Math.floor(x);return mix(s.env[i]||0,s.env[i+1]||0,x-i)};
   function frame(now){
     const t=run?now-run.t0:-1,on=!!run,wt=on?t-TW:-1;
@@ -137,7 +149,7 @@ async function boot(){
     const lv=on?mouth(t):0;G.head.rotation.x+=.05*lv*Math.sin(now*9);
     {const p=now%3.4,quieto=on&&(Math.abs(t-T0)<1||t>TW-1.2)&&wt<3.2,pes=quieto?0:Math.exp(-(((p-.09)/.052)**2)),fel=wt>0?sm(wt,0,.25)*(1-sm(wt,2.9,3.4)):0,sor=on&&wt<0?sm(t,T0+4.2,T0+5):0; // ojos y boca
     mira.copy(cam.position);if(on&&wt<0)mira.lerp(v2.set(WC.x+.9,WC.y+.1,.2),reach*(t<T0+1.7||t>T0+3.4?1:.0));else if(wt>.5&&wt<1.9)mira.lerp(hold.position,.8);mira.x+=.05*Math.sin(now*.9);
-    const o=.5+.5*Math.sin(now*7.3+Math.sin(now*3.1)*2);G.gesto(Math.max(pes,.03,.30*fel),Math.min(1,Math.pow(lv,.75)*.72+fel*.38*(1-lv)),mix(mix(.62,.35,sor),1,fel)*(1-.35*lv*o),lv*o*.65,mira)}
+    const f=on?forma(t):F3,h=on&&speaking(t)?1:0;G.gesto(Math.max(pes,.10,.30*fel),h?Math.min(1,f[0]*.88):fel*.36,h?mix(.34,.70,fel)*(1-.8*f[2])+f[1]*.36:mix(mix(.62,.35,sor),1,fel),f[2]*.95,mira)}
     // premio
     const open=wt>0?back((wt-.25)/.5):0;lid.position.set(.62*open,wt>0?Math.sin(cl((wt-.25)/.7,0,1)*Math.PI)*.75-.52*sm(wt,.55,.95):0,-.35*open);lid.rotation.z=-1.9*sm(wt,.25,.95);
     if(!on||wt<=0){lid.rotation.z=0}gb.rotation.z=on&&u>.55&&wt<0?.035*Math.sin(now*38)*u:0;gb.scale.y=1+(on&&wt<0?.02*Math.sin(now*12)*u:0);
@@ -161,7 +173,7 @@ async function boot(){
   let VI=null,SEG=[];const packs={};
   const nk=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z ]/g,'').trim(),pack=p=>packs[p]||=(p==='base'&&self.VOZ?Promise.resolve(Uint8Array.from(atob(self.VOZ),c=>c.charCodeAt(0)).buffer):fetch(`voz/${p}.mp3?v=${VI&&VI._v||''}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})).catch(()=>{delete packs[p];return null});
   const nameKey=s=>{if(!VI)return'';const w=nk(s).split(/ +/).filter(x=>!['don','dona','sr','sra','senor','senora','senorita'].includes(x));return w[0]&&VI[w[0]+'1']?w[0]:''};
-  async function clip(k){const i=VI&&VI[k];if(!i||!ac)return null;const b=await pack(i[0]);if(!b)return null;const a=await ac.decodeAudioData(b.slice(i[1],i[1]+i[2])),d=a.getChannelData(0),n=Math.floor(a.sampleRate/50),env=[];for(let j=0;j<d.length;j+=n){let s=0;for(let q=j;q<Math.min(d.length,j+n);q++)s+=d[q]*d[q];env.push(Math.sqrt(s/n))}const mx=Math.max(...env,.001);return{a,env:env.map(x=>x/mx),d:a.duration}}
+  async function clip(k){const i=VI&&VI[k];if(!i||!ac)return null;const b=await pack(i[0]);if(!b)return null;const a=await ac.decodeAudioData(b.slice(i[1],i[1]+i[2])),d=a.getChannelData(0),n=Math.floor(a.sampleRate/50),env=[];for(let j=0;j<d.length;j+=n){let s=0;for(let q=j;q<Math.min(d.length,j+n);q++)s+=d[q]*d[q];env.push(Math.sqrt(s/n))}const mx=Math.max(...env,.001);const E=env.map(x=>x/mx);return{a,env:E,d:a.duration,K:labios(k,E)}}
   async function lines(name,id){try{let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola','_gracias','_gira',n&&VI[n+'2']?n+'2':'_felic','_p-'+id,'_fin'].map(clip));if(c.some(x=>!x))return null;return c}catch{return null}}
   const layout=c=>{SEG=[];if(!c){plan(2,5.6);return}const put=(x,at)=>{SEG.push({...x,at});return at+x.d};let e=put(c[0],.35);e=put(c[1],e+.1);const t0=e+.2;let w=.2+c[3].d+.12;const wp=w;w+=c[4].d+.35;const wf=w;w+=c[5].d;plan(t0,w+.9);put(c[2],T0+1.9);put(c[3],TW+.2);put(c[4],TW+wp);put(c[5],TW+wf)};
   const speak=o=>{for(const s of SEG){const b=ac.createBufferSource();b.buffer=s.a;b.connect(vox);b.start(o+s.at);mus.gain.setTargetAtTime(.3,o+s.at-.08,.05);mus.gain.setTargetAtTime(1,o+s.at+s.d,.12)}};

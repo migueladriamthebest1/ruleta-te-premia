@@ -2,18 +2,21 @@ from base import *
 AZ,LI=hexa('#1246c0'),hexa('#9bd30a')
 def esp(p):return np.stack([np.abs(p[...,0]),p[...,1],p[...,2]],-1)
 def ond(p,k,d,f=0):return np.sin((p@A(*d))*k+f)
+def pose(p): # peso en una pierna: la cadera se va a un lado y el tronco compensa
+    y=p[...,1];dx=.030*np.exp(-((y-1.18)/.26)**2)-.010*ss(y,1.45,1.95);q=p.copy();q[...,0]=p[...,0]-dx;q[...,1]=y-(p[...,0]*.10*np.exp(-((y-1.18)/.22)**2));return q
 def torso0(p):
-    m=esp(p);d=smin(ell(p,(0,1.71,-.005),(.205,.27,.140)),ell(p,(0,1.44,0),(.150,.24,.112)),.14);d=smin(d,ell(p,(0,1.235,-.008),(.214,.17,.154)),.16)
-    d=smin(d,ell(m,(.082,1.725,.082),(.088,.080,.075)),.075);d=smin(d,cap(m,(0,1.925,-.025),(.165,1.900,-.022),.072,.060),.10);return smin(d,cap(p,(0,1.90,-.03),(0,2.06,-.04),.10,.078),.07)
+    p=pose(p);m=esp(p);d=smin(ell(p,(0,1.755,-.012),(.182,.225,.124)),ell(p,(0,1.47,.004),(.137,.21,.104)),.15);d=smin(d,ell(p,(0,1.225,-.014),(.222,.165,.158)),.20)
+    d=smin(d,ell(m,(.080,1.735,.076),(.082,.078,.072)),.085);d=smin(d,ell(m,(.095,1.20,-.075),(.112,.105,.085)),.10)
+    d=smin(d,cap(m,(0,1.925,-.022),(.150,1.893,-.020),.056,.056),.11);return smin(d,cap(p,(0,1.90,-.03),(0,2.06,-.04),.082,.070),.09)
 def torso(p):
-    d=torso0(p);x,y,z=p[...,0],p[...,1],p[...,2];cint=np.exp(-((y-1.43)/.15)**2);ax=np.exp(-((np.abs(x)-.17)/.07)**2-((y-1.80)/.12)**2);fr=ss(z,-.1,.06)
+    d=torso0(p);p=pose(p);x,y,z=p[...,0],p[...,1],p[...,2];cint=np.exp(-((y-1.44)/.10)**2)*.75;ax=np.exp(-((np.abs(x)-.17)/.07)**2-((y-1.80)/.12)**2);fr=ss(z,-.1,.06)
     pl=lambda k,di,f,s:np.maximum(ond(p,k,di,f),0)**2*s
-    d=d-cint*(pl(46,(.55,1,.2),.4+1.2*np.sin(x*9),.0085)*(.45+.55*np.sin(x*8+y*9+1))+pl(31,(-.45,1,.3),2.1+1.6*np.sin(y*9+x*7),.0055)*np.clip(np.sin(x*7-1+y*5),0,1))-ax*(pl(52,(np.sign(1),.55,0),1.,.007))-.0045*np.exp(-((y-1.60)/.09)**2)*pl(34,(.9,.6,0),.7,1.)*fr-.004*ss(1.36-y,0,.15)*np.sin(np.arctan2(x,z)*7+1.5*np.sin(y*14))
-    d=d-.010*ss(1.32-y,0,.15)
+    d=d-cint*(pl(46,(.55,1,.2),.4+1.2*np.sin(x*9),.0085)*(.45+.55*np.sin(x*8+y*9+1))+pl(31,(-.45,1,.3),2.1+1.6*np.sin(y*9+x*7),.0055)*np.clip(np.sin(x*7-1+y*5),0,1))-ax*(pl(52,(np.sign(1),.55,0),1.,.007))-.0045*np.exp(-((y-1.60)/.09)**2)*pl(34,(.9,.6,0),.7,1.)*fr-.003*ss(1.34-y,0,.15)*np.sin(np.arctan2(x,z)*6+1.5*np.sin(y*14))
+    d=d-.006*ss(1.30-y,0,.13)
     pk=(np.abs(x)<.021)&(z>0)&(y>1.80);d=d-.0045*ss(.0235-np.abs(x),0,.004)*ss(y,1.795,1.80)*(z>0);d=d-.003*ss(1.198-y,0,.004)
-    d=smax(d,1.168-y,.008);d=np.maximum(d,-(ell(p,(0,1.10,-.008),(.196,.12,.142))));return smax(d,-cap(p,(0,2.075,-.035),(0,2.3,-.045),.080,.080),.012)
+    d=smax(d,1.168-y,.008);d=np.maximum(d,-(ell(p,(0,1.10,-.012),(.205,.12,.150))));return smax(d,-cap(p,(0,2.075,-.035),(0,2.3,-.045),.080,.080),.012)
 def colT(p,ao):
-    c=np.repeat(AZ[None],len(p),0);x,y,z=p.T;c=mix(c,LI,((y<1.198)*1.));c=mix(c,LI,(ss(.0225-np.abs(x),0,.002)*(z>0)*(y>1.797)*(y<2.02)));return c*(1-(1-ao)[:,None]*A(.80,.72,.62))
+    c=np.repeat(AZ[None],len(p),0);x,y,z=pose(p).T;c=mix(c,LI,((y<1.198)*1.));c=mix(c,LI,(ss(.0225-np.abs(x),0,.002)*(z>0)*(y>1.797)*(y<2.02)));return c*(1-(1-ao)[:,None]*A(.80,.72,.62))
 def cuello():
     L=[];n,mv=90,12;ga=.115
     for cara in(0,1):
@@ -58,11 +61,11 @@ def logo():
         for i in range(n-1):a=j*n+i;t+=[(a,a+n,a+1),(a+1,a+n,a+n+1)]
     G=V.reshape(k,n,3);N=np.cross(np.gradient(G,axis=1),-np.gradient(G,axis=0));N/=ln(N)[...,None];return [V,N.reshape(-1,3).astype(F),np.array(t),np.ones((len(V),3),F),np.array(U,F)]
 def manga(p):
-    y=p[...,1];d=cap(p,(0,-.004,0),(0,-.24,.0),.0655,.077);d=d-.006*np.exp(-((y+.12)/.06)**2)*np.maximum(np.sin(y*60+p[...,0]*34),0)**2-.004*np.maximum(np.sin(y*44-p[...,2]*40+2),0)**2;d=d-.003*ss(-.178-y,0,.004)
-    d=smax(d,-.205-y,.007);return np.maximum(d,-np.maximum(cap(p,(0,-.10,0),(0,-.3,0),.061,.067),y+.08))
-L1,L2=.36,.335
+    y=p[...,1];d=smin(ell(p,(0,-.012,0),(.0595,.062,.060)),cap(p,(0,-.05,0),(0,-.23,.0),.0600,.0665),.05);d=d-.006*np.exp(-((y+.12)/.06)**2)*np.maximum(np.sin(y*60+p[...,0]*34),0)**2-.004*np.maximum(np.sin(y*44-p[...,2]*40+2),0)**2;d=d-.003*ss(-.178-y,0,.004)
+    d=smax(d,-.205-y,.007);return np.maximum(d,-np.maximum(cap(p,(0,-.10,0),(0,-.3,0),.053,.058),y+.08))
+L1,L2=.335,.305
 def brazo(p):
-    q=p.copy();d=smin(cap(p,(0,-.02,0),(0,-L1,0),.050,.0375),cap(p,(0,-L1,0),(0,-L1-L2,0),.0385,.0245),.03);d=smin(d,ell(p,(.006,-L1-.09,.004),(.041,.10,.040)),.03)
+    q=p.copy();d=smin(cap(p,(0,-.02,0),(0,-L1,0),.0505,.0385),cap(p,(0,-L1,0),(0,-L1-L2,0),.0385,.0245),.04);d=smin(d,ell(p,(.004,-L1-.08,.004),(.0425,.105,.041)),.04)
     y0=-L1-L2;d=smin(d,ell(p,(0,y0-.055,0),(.0365,.058,.0165)),.03);d=smin(d,ell(p,(-.022,y0-.045,.008),(.019,.035,.016)),.02)
     ded=[(-.0255,.066,.0092,-.10),(-.0085,.076,.0095,-.02),(.0088,.071,.0092,.05),(.0245,.056,.0080,.14)];f=None
     for x,l,r,a in ded:
@@ -72,10 +75,18 @@ def colB(p,ao):
     c=np.repeat(hexa('#f0b995')[None],len(p),0);y=p[:,1];y0=-L1-L2;c=mix(c,hexa('#e8937a'),.34*np.exp(-((y+L1)/.05)**2)*(p[:,2]<0));c=mix(c,hexa('#e88f78'),.42*ss(y0-.10-y,0,.07))
     for x,l,a in((-.0255,.066,-.10),(-.0085,.076,-.02),(.0088,.071,.05),(.0245,.056,.14)):c=mix(c,hexa('#f7c4b8'),.9*(ln((p-A(x+np.sin(a)*l*.93,y0-.098-l*.97,.021))/A(.0065,.0095,.011))<1))
     return c*(1-(1-ao)[:,None]*A(.55,.78,.84))
+PIE=[(.082,.0,-.005,.10),(-.128,.0,.060,-.42)] # apoyada y relajada: x, y, z, giro
+def pierna(p,cad,rod,tob):
+    a,b,c=A(*cad),A(*rod),A(*tob);d=cap(p,cad,rod,.1120,.0660);d=smin(d,cap(p,rod,tob,.0640,.0475),.05)
+    m=a+(b-a)*.35;d=smin(d,ell(p,tuple(m+A(0,0,.012)),(.098,.20,.100)),.06)          # muslo
+    m=b+(c-b)*.30;return smin(d,ell(p,tuple(m+A(0,0,-.018)),(.060,.15,.060)),.05)       # pantorrilla
 def pant(p):
-    m=esp(p);y=p[...,1];d=smin(ell(p,(0,1.20,-.010),(.196,.14,.140)),smin(cap(m,(.092,1.10,-.006),(.098,.64,.006),.098,.064),cap(m,(.098,.64,.006),(.100,.095,-.012),.064,.052),.04),.07)
-    ar=np.maximum(np.sin(y*96+m[...,0]*22+2*np.sin(p[...,2]*30)),0)**2;d=d-ar*(.0065*np.exp(-((y-.16)/.075)**2)+.0045*np.exp(-((y-.63)/.07)**2)+.004*np.exp(-((y-1.02)/.05)**2))-.003*np.maximum(np.sin(y*40+m[...,2]*60),0)**2;d=d-.003*ss(.112-y,0,.005)
-    return smax(smax(d,.088-y,.006),y-1.26,.01)
+    q=pose(p);x,y,z=p[...,0],p[...,1],p[...,2]
+    g=smin(ell(q,(0,1.20,-.014),(.205,.14,.148)),ell(esp(q),(.095,1.165,-.078),(.112,.115,.086)),.09)
+    l1=pierna(p,(.122,1.10,-.012),(.100,.625,.010),(.082,.10,-.014));l2=pierna(p,(-.072,1.09,-.010),(-.112,.625,.085),(-.128,.10,.040));d=smin(g,smin(l1,l2,.035),.075)
+    k=np.where(x>.0,0.,1.7);ar=np.maximum(np.sin(y*88+x*26+2*np.sin(z*28)+k),0)**2;d=d-ar*(.0060*np.exp(-((y-.155)/.060)**2)+.0045*np.exp(-((y-.62)/.055)**2)*ss(-z,-.10,.05))-.0045*np.maximum(np.sin(y*52+np.abs(x-.02)*70),0)**2*np.exp(-((y-1.03)/.05)**2)*ss(z,.02,.08)
+    cos=np.abs(np.abs(x-np.where(x>.0,.10+.022*(y-.62)/.48,-.112+.04*(y-.62)/.48))-.0)*0
+    d=d-.003*ss(.116-y,0,.005);return smax(smax(d,.090-y,.006),y-1.27,.01)
 def zapato(p): # pie derecho, centrado en x=0
     x,y,z=p[...,0],p[...,1],p[...,2];an=.040+.007*ss(z,.02,.09)-.003*ss(-z,.0,.06)
     q=np.stack([x/an*.045,y,z],-1);b=np.maximum(np.abs(q-A(0,.0,.045))-A(.030,.0,.085),0);suela=np.maximum(ln(b[...,[0,2]])-.018,np.abs(y-.016)-.016);suela=smax(ln(b[...,[0,2]])-.020,np.abs(y-.016)-.017,.008)
@@ -86,9 +97,9 @@ def colZ(p,ao):
     x,y,z=p.T;c=np.repeat(hexa('#f3f4f6')[None],len(p),0);c=mix(c,LI,((y>.0125)&(y<.0205)&(np.abs(x)>.02))*.0+((y<.007)*1.));c=mix(c,AZ,ss(-z,.038,.042)*(y>.034)*(y<.10));c=mix(c,AZ,((np.abs(y-.062-(z-.02)*.35)<.0065)&(np.abs(x)>.030)&(z>-.04)&(z<.062))*1.);return c*(1-(1-ao)[:,None]*.75)
 def construir():
     R={};uvc=lambda p,cx=0:np.stack([np.arctan2(p[:,0]-cx,p[:,2])*.19*1.,p[:,1]],-1).astype(F)
-    p,n,t,ao=mallar(torso,(-.29,1.14,-.21),(.29,2.09,.22),.0068);T=une([[p,n,t,colT(p,ao)]]+cuello()+botones());R['torso']=T+[uvc(T[0])];R['logo']=logo()
+    p,n,t,ao=mallar(torso,(-.30,1.12,-.23),(.32,2.09,.23),.0068);T=[p,n,t,colT(p,ao)];R['torso']=T+[uvc(p)];T=une(cuello()+botones());R['cuello']=T+[uvc(T[0])];R['logo']=logo()
     p,n,t,ao=mallar(manga,(-.11,-.23,-.11),(.11,.10,.11),.0055);c=np.repeat(AZ[None],len(p),0);c=mix(c,LI,(p[:,1]<-.180)*1.)*(1-(1-ao)[:,None]*.72);R['manga']=[p,n,t,c,uvc(p)]
     p,n,t,ao=mallar(brazo,(-.085,-.90,-.07),(.07,.05,.075),.0042);R['brazo']=[p,n,t,colB(p,ao),uvc(p)]
-    p,n,t,ao=mallar(pant,(-.24,.07,-.19),(.24,1.29,.18),.0080);c=np.repeat(hexa('#1b2a4f')[None],len(p),0);c=mix(c,hexa('#3a4f80'),.30*np.exp(-((p[:,1]-.72)/.22)**2)*ss(p[:,2],0,.06))*(1-(1-ao)[:,None]*.8);R['pant']=[p,n,t,c,uvc(p)]
+    p,n,t,ao=mallar(pant,(-.26,.07,-.20),(.29,1.30,.20),.0080);c=np.repeat(hexa('#1c2c55')[None],len(p),0);c=mix(c,hexa('#46619c'),.42*np.exp(-((p[:,1]-.80)/.20)**2)*ss(n[:,2],.35,.95));c=mix(c,hexa('#3a5088'),.25*np.exp(-((p[:,1]-.62)/.05)**2)*ss(n[:,2],.2,.9))*(1-(1-ao)[:,None]*.8);R['pant']=[p,n,t,c,uvc(p)]
     p,n,t,ao=mallar(zapato,(-.07,-.006,-.10),(.07,.17,.19),.0042);R['zapato']=[p,n,t,colZ(p,ao),uvc(p)]
     return R
