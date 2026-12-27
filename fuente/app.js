@@ -2,6 +2,7 @@ import * as T from './lib/three.module.min.js';
 import {RoomEnvironment} from './lib/RoomEnvironment.js';
 import {C,LOW,mat,mesh,box,makePrizes,gift} from './prizes.js';
 import {makeGirl} from './girl.js';
+import {Muxer,ArrayBufferTarget} from './lib/mp4-muxer.mjs';
 const $=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z),cl=T.MathUtils.clamp,mix=T.MathUtils.lerp,sm=(t,a,b)=>T.MathUtils.smoothstep(t,a,b),TAU=Math.PI*2;
 const back=u=>{u=cl(u,0,1);const c=1.9;return 1+(c+1)*(u-1)**3+c*(u-1)**2};
 
@@ -110,7 +111,7 @@ async function boot(){
   const setWin=(w,n)=>win.draw(g=>{pill(g,50,128,940,200,'#ffe04a','#ffbf00',9);const a=n?`¡GANASTE, ${n.toUpperCase()}!`:'¡GANASTE!';pill(g,130,20,780,132,'#1560e8','#0a34a8',9);fit(g,a,'italic 900 $px Mont',66,660);g.fillStyle='#fff';g.fillText(a,520,88);const p=w.n.toUpperCase();fit(g,p,'italic 900 $px Mont',98,830);g.fillStyle='#0a2c8f';g.fillText(p,520,234);pill(g,290,310,460,88,'#a9e01c','#86c40a',9);g.font='italic 900 34px Mont';g.fillStyle='#08256e';g.fillText(KIND[w.k],520,355)});
 
   // ---------- Estado y fotograma ----------
-  let run=null,base=.35,lastS=-1,kick=0,tick=()=>{};
+  let busy=false,run=null,base=.35,lastS=-1,kick=0,tick=()=>{};
   const pose=(a,b,k)=>a.clone().lerp(b,cl(k,0,1)),hL=V(-.4,.12,.12),hR=V(.4,.12,.12),pL=V(-1,-.2,-.5),pR=V(1,-.2,-.5),v1=V(),v2=V(),look=V();
   const speaking=t=>SEG.some(s=>t>=s.at&&t<s.at+s.d),mouth=t=>{const s=SEG.find(s=>t>=s.at&&t<s.at+s.d);if(!s)return 0;const x=(t-s.at)*50,i=Math.floor(x);return mix(s.env[i]||0,s.env[i+1]||0,x-i)};
   function frame(now){
@@ -118,7 +119,7 @@ async function boot(){
     // giro
     const u=on?cl((t-T0)/DUR,0,1):0,ang=on?run.a0+run.tot*prog(u):base;wheel.rotation.z=ang;
     const vel=on&&u>0&&u<1?(prog(u)-prog(u-.004))*run.tot/.004/DUR:0;hubF.rotation.z=0;
-    const sl=slice(90+ang*180/Math.PI);if(sl!==lastS){if(on&&u>0&&u<1){kick=now;tick(vel)}lastS=sl}
+    const sl=slice(90+ang*180/Math.PI);if(sl!==lastS){if(on&&u>0&&u<1){kick=now;if(!busy)tick(vel)}lastS=sl}
     const kd=now-kick;ptr.rotation.z=on&&u>0&&vel>9?-.16+.07*Math.sin(now*50):-.34*Math.exp(-kd*13)*Math.cos(kd*34);
     bulbs.forEach((b,i)=>{const s=wt>0?(Math.floor(now*7)+i)%2:on?(Math.floor(now*10)-i)%4===0:.5+.5*Math.sin(now*2.2+i*1.6);b.emissiveIntensity=.7+2.2*s});
     // chica
@@ -173,7 +174,7 @@ async function boot(){
     bar(o,Math.floor((T0+DUR)/(b/2)),.55);noise(o+T0-.05,.7,.5,300,3200);
     for(let i=0;i<26;i++)noise(o+T0+DUR-1.6+i*.0615,.05,.05+.008*i,1800,1500);
     const w=o+TW;[[67,0],[72,.12],[76,.24],[79,.36],[84,.52]].forEach(([n,d])=>{note(midi(n),w+d,d>.5?.9:.22,.17,'sawtooth');note(midi(n-12),w+d,.4,.14,'square')});noise(w,.9,.4,5000,900);noise(w+.5,1.2,.3,8000,3000);for(let i=0;i<10;i++)note(midi(84+[0,4,7,12,16][i%5]),w+.8+i*.07,.35,.05,'sine');bar(w+1.05,Math.floor((END-TW-1.4)/(b/2)),.6)}
-  tick=v=>{if(ac)note(v>8?1500:1900,ac.currentTime,.035,v>8?.1:.2,'square',700)};
+  const tac=(v,at)=>note(v>8?1500:1900,at,.035,v>8?.1:.2,'square',700);tick=v=>{if(ac)tac(v,ac.currentTime)};
 
   // ---------- Interfaz ----------
   let stock={},dl=null,file=null,msg='';try{stock=JSON.parse(localStorage.getItem('ruleta-stock')||'{}')}catch{}
@@ -183,12 +184,42 @@ async function boot(){
   const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/2**32;
   function pick(){let a;do a=rnd()*360;while(SL.some(s=>{const d=Math.abs(((a-s[0]+540)%360)-180);return d<1.2}));const o=opt(SL[slice(a)][2]);return{a,id:o[Math.floor(rnd()*o.length)]}}
   function begin(now,name,p){const it={id:p.id,...ITEMS[p.id]},a0=base%TAU,want=(p.a-90)*Math.PI/180;let tot=want-a0;tot=((tot%TAU)+TAU)%TAU+TAU*6;setSay(name?`¡Vamos a girar, ${name}!`:'¡Vamos a girar!');setWin(it,name);run={t0:now,a0,tot,win:it,name};lastS=slice(90+a0*180/Math.PI)}
-  function record(){file=null;if(!self.MediaRecorder||!R.domElement.captureStream)return;const ty=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!ty)return;try{const st=R.domElement.captureStream(30);if(recD)recD.stream.getAudioTracks().forEach(a=>st.addTrack(a));const r=new MediaRecorder(st,{mimeType:ty,videoBitsPerSecond:7e6}),ck=[];r.ondataavailable=e=>e.data.size&&ck.push(e.data);r.onstop=()=>{file=new Blob(ck,{type:ty});file.ext=ty.includes('mp4')?'mp4':'webm';if(dl)$('save').hidden=false};r.start(1000);return r}catch{}}
+  function record(){file=null;if(!self.MediaRecorder||!R.domElement.captureStream)return;const ty=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!ty)return;try{const st=R.domElement.captureStream(30);if(recD)recD.stream.getAudioTracks().forEach(a=>st.addTrack(a));const r=new MediaRecorder(st,{mimeType:ty,videoBitsPerSecond:12e6}),ck=[];r.ondataavailable=e=>e.data.size&&ck.push(e.data);r.onstop=()=>{file=new Blob(ck,{type:ty});file.ext=ty.includes('mp4')?'mp4':'webm';if(dl)$('save').hidden=false};r.start(1000);return r}catch{}}
   let rec=null;
-  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done)return;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';try{audio()}catch{}const p=pick(),cl=await Promise.race([lines(name,p.id),new Promise(r=>setTimeout(r,6000,null))]);layout(cl);rec=record();const lag=rec?.12:0;if(ac){score(ac.currentTime+lag+.02);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
-  function finish(){run.done=true;const w=run.win;msg=`¡Felicitaciones${run.name?', '+run.name:''}! Por tu domicilio con Droguerías Los Andes giraste La Ruleta Te Premia y ganaste ${w.m}.`;$('msg').textContent=msg;$('res').hidden=false;$('go').disabled=false;$('go').textContent='Girar para otro cliente';$('nom').value='';$('voz').textContent=''}
+  // ---------- Video en alta calidad ----------
+  // Al terminar el giro se dibuja otra vez cuadro por cuadro a 1080x1920: no depende de la velocidad del celular.
+  // Si el celular no puede codificar así, se usa la grabación en vivo (record).
+  let hq=null,turno=0,armando=null;
+  const buscaHQ=async()=>{if(!self.VideoEncoder||!self.AudioEncoder||!self.OfflineAudioContext)return null;
+    const A=[{codec:'mp4a.40.2',mux:'aac'}],V=[{codec:'avc1.640028',mux:'avc'},{codec:'avc1.4d0028',mux:'avc'},{codec:'avc1.42e028',mux:'avc'}];if(self.__codecs){A.push(self.__codecs.a);V.push(self.__codecs.v)}
+    let a,v;for(const x of A){const c={codec:x.codec,sampleRate:48000,numberOfChannels:1,bitrate:160000};if((await AudioEncoder.isConfigSupported(c).catch(()=>({}))).supported){a={c,mux:x.mux};break}}
+    if(!a)return null;for(const x of V){const c={codec:x.codec,width:1080,height:1920,framerate:30,bitrate:14e6,latencyMode:'quality',...(x.mux==='avc'?{avc:{format:'avc'}}:{})};if((await VideoEncoder.isConfigSupported(c).catch(()=>({}))).supported){v={c,mux:x.mux};break}}
+    return v?{a,v}:null};
+  async function sonido(r){ // la misma música y voz, calculadas aparte
+    const o=new OfflineAudioContext(1,Math.ceil(END*48000),48000),viejo=[ac,out,mus,vox];
+    try{ac=o;out=o.createDynamicsCompressor();const g=o.createGain();g.gain.value=.75;out.connect(g);g.connect(o.destination);mus=o.createGain();mus.connect(out);vox=o.createGain();vox.gain.value=1.5;vox.connect(g);score(.02);speak(.02);
+      let s=slice(90+r.a0*180/Math.PI);for(let i=1;i<DUR*60;i++){const u=i/60/DUR,n=slice(90+(r.a0+r.tot*prog(u))*180/Math.PI);if(n!==s){s=n;tac((prog(u)-prog(u-.004))*r.tot/.004/DUR,T0+i/60+.02)}}
+    }finally{[ac,out,mus,vox]=viejo}return (await o.startRendering()).getChannelData(0)}
+  async function armar(r,w,h,yo,avance){
+    let mal=null;const fin=END,target=new ArrayBufferTarget,mx=new Muxer({target,fastStart:'in-memory',firstTimestampBehavior:'offset',video:{codec:hq.v.mux,width:w,height:h,frameRate:30},audio:{codec:hq.a.mux,numberOfChannels:1,sampleRate:48000}});
+    const ve=new VideoEncoder({output:(c,m)=>mx.addVideoChunk(c,m),error:e=>mal=e}),ae=new AudioEncoder({output:(c,m)=>mx.addAudioChunk(c,m),error:e=>mal=e});
+    const pausa=()=>new Promise(q=>setTimeout(q,0)),sz=R.getSize(new T.Vector2),som=sun.castShadow,ms=sun.shadow.mapSize.x,mapa=n=>{if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);sun.shadow.map?.dispose();sun.shadow.map=null}};
+    try{const pcm=await sonido(r);ae.configure(hq.a.c);for(let i=0;i<pcm.length;i+=4800){const d=pcm.slice(i,i+4800),a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:d.length,numberOfChannels:1,timestamp:Math.round(i/48000*1e6),data:d});ae.encode(a);a.close()}
+      ve.configure({...hq.v.c,width:w,height:h,bitrate:w<1000?9e6:14e6});R.setSize(w,h,false);sun.castShadow=true;mapa(2048);lastS=slice(90+r.a0*180/Math.PI);kick=0;const N=Math.floor(fin*30);
+      for(let i=0;i<N;i++){if(mal)throw mal;if(yo!==turno)return null;frame(r.t0+i/30);const f=new VideoFrame(R.domElement,{timestamp:Math.round(i*1e6/30),duration:33333});ve.encode(f,{keyFrame:i%60===0});f.close();while(ve.encodeQueueSize>4&&!mal)await new Promise(q=>setTimeout(q,4));if(i%3===0){avance(i/N);await pausa()}}
+      await ve.flush();await ae.flush();if(mal)throw mal;mx.finalize();const b=new Blob([target.buffer],{type:'video/mp4'});b.ext='mp4';return b
+    }finally{for(const e of[ve,ae])if(e.state!=='closed')e.close();R.setSize(sz.x,sz.y,false);sun.castShadow=som;mapa(ms)}}
+  async function videoHQ(){const r=run,yo=++turno,c=R.domElement;let luz=null;
+    // mientras se arma, queda a la vista la última imagen
+    frame(r.t0+END-.05);const foto=cv(c.width,c.height,g=>g.drawImage(c,0,0));foto.id='foto';$('stage').append(foto);const av=document.createElement('div');av.id='avance';av.innerHTML='<b></b><i></i>';$('stage').append(av);busy=true;
+    const avance=p=>{av.firstChild.textContent=`Preparando el video en alta calidad: ${Math.round(p*100)} %`;av.lastChild.style.width=p*100+'%'};avance(0);$('note').textContent='Espera a que termine. Si giras de nuevo, este video se pierde.';
+    try{luz=await navigator.wakeLock?.request('screen')}catch{}
+    let b=null;try{for(const[w,h]of[[1080,1920],[720,1280]]){try{b=await armar(r,w,h,yo,avance);break}catch(e){console.warn('video',w,e)}}}finally{busy=false;foto.remove();av.remove();luz?.release?.().catch(()=>{})}
+    if(yo!==turno)return;if(b){file=b;if(dl)$('save').hidden=false;$('note').textContent=LOW?'Video listo en alta calidad. En WhatsApp toca HD antes de enviarlo.':'Video listo en alta calidad.'}else{hq=null;$('note').textContent='No se pudo armar el video en alta calidad. El próximo giro se grabará en vivo.'}}
+  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done)return;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';turno++;file=null;try{audio()}catch{}const p=pick(),cl=await Promise.race([lines(name,p.id),new Promise(r=>setTimeout(r,6000,null))]);await armando;layout(cl);rec=hq?null:record();const lag=rec?.12:0;if(ac){score(ac.currentTime+lag+.02);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
+  function finish(){run.done=true;if(hq)armando=videoHQ();const w=run.win;msg=`¡Felicitaciones${run.name?', '+run.name:''}! Por tu domicilio con Droguerías Los Andes giraste La Ruleta Te Premia y ganaste ${w.m}.`;$('msg').textContent=msg;$('res').hidden=false;$('go').disabled=false;$('go').textContent='Girar para otro cliente';$('nom').value='';$('voz').textContent=''}
   $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(msg);$('note').textContent='Mensaje copiado.'}catch{$('note').textContent='No se pudo copiar. Selecciona el texto y cópialo.'}});
-  $('save').addEventListener('click',async()=>{if(!file||!dl)return;const n=(run.name||'cliente').normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'cliente';try{await dl.save({filename:`ruleta-${n}.${file.ext}`,data:file});$('note').textContent='Video listo.'}catch(e){$('note').textContent=e?.code==='declined'?'No se guardó el video.':'Aquí no se pudo guardar el video. Abre la ruleta en el navegador del computador.'}});
+  $('save').addEventListener('click',async()=>{if(!file||!dl)return;const n=(run.name||'cliente').normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'cliente';try{await dl.save({filename:`ruleta-${n}.${file.ext}`,data:file});$('note').textContent=LOW?'Si WhatsApp lo muestra en calidad normal, toca HD antes de enviar.':'Video guardado.'}catch(e){$('note').textContent=e?.code==='declined'?'No se guardó el video.':'Aquí no se pudo guardar el video. Abre la ruleta en el navegador del computador.'}});
   // Fuera de Claude (app instalada): en celular abre el menú de compartir, por ejemplo WhatsApp; en computador descarga
   if(!self.claude){const can=LOW&&navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.mp4',{type:'video/mp4'})]});if(can)$('save').textContent='Enviar video';dl={save:async({filename,data})=>{const type=data.type.split(';')[0];if(can){try{await navigator.share({files:[new File([data],filename,{type})]});return}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}}}
   self.claude?.use?.('downloads').then(d=>{dl=d;if(d&&file)$('save').hidden=false}).catch(()=>{});
@@ -198,9 +229,10 @@ async function boot(){
   $('nom').addEventListener('input',()=>{const v=$('nom').value,k=nameKey(v);if(k)pack(VI[k+'1'][0]);$('voz').textContent=nk(v).length>2&&VI?(k?'La chica dirá su nombre.':'La chica saludará sin decir el nombre.'):''});
   const clock=()=>performance.now()/1000;
   G.faces.forEach(t=>R.initTexture(t));$('load').remove();$('stage').append(R.domElement);R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Ruleta de premios en 3D con una chica de Droguerías Los Andes');$('go').disabled=false;
-  if(self.__test){self.__api={score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,slice,pick,T0,DUR,TW,END};return}
+  if(self.__test){self.__api={videoHQ:()=>videoHQ(),score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,slice,pick,T0,DUR,TW,END};return}
   R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();self.falla?.('memoria')});
   // si el celular va lento, baja sombras y luego tamaño
+  buscaHQ().then(x=>{hq=x;self.__hq=x}).catch(()=>{});
   let ft0=0,fn=0,lvl=0;const pace=n=>{if(run&&!run.done||lvl>1){fn=0;return}if(!fn){ft0=n}if(++fn>35){const f=(fn-1)/(n-ft0);fn=0;if(f<24){lvl++;if(lvl===1){sun.castShadow=false}else if(LOW)R.setSize(540,960,false)}else if(f>27)lvl=2}};
-  R.setAnimationLoop(()=>{const n=clock();if(document.hidden){fn=0;return}pace(n);frame(n);if(run&&!run.done){const t=n-run.t0;if(t>TW+2.2&&!run.shown){run.shown=true}if(t>END){if(rec&&rec.state!=='inactive')rec.stop();finish()}}})}
+  R.setAnimationLoop(()=>{const n=clock();if(document.hidden||busy){fn=0;return}pace(n);frame(n);if(run&&!run.done){const t=n-run.t0;if(t>TW+2.2&&!run.shown){run.shown=true}if(t>END){if(rec&&rec.state!=='inactive')rec.stop();finish()}}})}
 boot().then(()=>{self.lista=true}).catch(e=>{console.error(e);self.falla?.(String(e&&e.message||e).slice(0,90))});
