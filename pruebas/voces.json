@@ -3,5 +3,25 @@
   "id": "es-419-podcaster-13",
   "acento": "Colombia Spanish",
   "detalle": "Mid 30s Arts and culture correspondent from Bucaramanga, Colombia. Speaks Colombian Spanish. Voice is soft-edged and relaxed."
+ },
+ {
+  "id": "Leda",
+  "acento": "Acento colombiano pedido",
+  "detalle": "Voz juvenil"
+ },
+ {
+  "id": "Laomedeia",
+  "acento": "Acento colombiano pedido",
+  "detalle": "Voz animada"
+ },
+ {
+  "id": "Zephyr",
+  "acento": "Acento colombiano pedido",
+  "detalle": "Voz brillante"
+ },
+ {
+  "id": "Aoede",
+  "acento": "Acento colombiano pedido",
+  "detalle": "Voz fresca"
  }
 ]
