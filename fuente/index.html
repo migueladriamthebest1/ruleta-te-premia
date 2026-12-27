@@ -51,7 +51,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:700;padding:10px 0}
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 window.falla=function(c){var s=document.getElementById('stage'),l=document.getElementById('load');if(!l){l=document.createElement('div');l.id='load';s.appendChild(l)}l.innerHTML='<div><p></p><button type="button">Intentar de nuevo</button><small></small></div>';l.querySelector('p').textContent='La ruleta no pudo abrir en este celular.';l.querySelector('small').textContent='Detalle: '+c;l.querySelector('button').onclick=function(){location.reload()}};
 window.addEventListener('error',function(e){if(!window.lista)window.falla(e.message||('no cargó '+((e.target&&(e.target.src||e.target.href)||'').split('/').pop())))},true);
-setTimeout(function(){if(!window.lista&&!window.__test&&!document.querySelector('#load button'))window.falla('demoró más de 40 segundos')},40000);
+setTimeout(function(){if(!window.lista&&!window.__test&&!document.querySelector('#load button'))window.falla('demoró más de 75 segundos')},75000);
 </script>
 <script type="module" src="app.js"></script>
 </body></html>
