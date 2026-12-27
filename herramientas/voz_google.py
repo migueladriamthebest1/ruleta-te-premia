@@ -98,7 +98,8 @@ def lote(textos,voz,modelo,union='\n\n<short pause>\n\n'):
         h=[oir(y,sr) if y is not None else '' for y in f];p=[par(t,q) for t,q in zip(textos,h)];n=len(p)
         for i,q in enumerate(p):  # un nombre raro pasa si sus vecinos quedaron bien alineados
             vec=[p[j] for j in(i-1,i+1) if 0<=j<n]
-            if f[i] is not None and (q>=.72 or (q>=.5 and min(vec)>=.72)):
+            otro=max((par(t,h[i]) for j,t in enumerate(textos) if j!=i),default=0)  # que no suene más a otra frase
+            if f[i] is not None and otro<=q+.04 and (q>=.72 or (q>=.5 and min(vec)>=.72)):
                 if fin[i][1] is None or q>fin[i][0]+.05:fin[i]=(q,f[i],h[i])
             elif fin[i][1] is None:fin[i]=(q,None,h[i])
         if sum(z[1] is not None for z in fin)==n:break
