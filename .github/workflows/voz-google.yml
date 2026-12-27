@@ -1,0 +1,42 @@
+name: Voz de la chica
+on:
+  workflow_dispatch:
+    inputs:
+      paso:
+        description: Qué quieres hacer
+        type: choice
+        options: ["1. Crear muestras", "2. Poner la voz"]
+      voz:
+        description: Para el paso 2, número de la muestra (1 a 5)
+        default: "1"
+permissions:
+  contents: write
+  pages: write
+concurrency: voz
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q numpy faster-whisper
+      - name: Crear la voz
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PASO: ${{ inputs.paso }}
+          CUAL: ${{ inputs.voz }}
+        run: |
+          case "$PASO" in 1*) python herramientas/voz_google.py muestras ;; *) python herramientas/voz_google.py poner "$CUAL" ;; esac
+      - name: Guardar y actualizar la app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A voz
+          if [ -d pruebas ]; then git add -A pruebas; fi
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Actualizar la voz"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::Los archivos quedaron guardados, pero GitHub no aceptó actualizar la página."

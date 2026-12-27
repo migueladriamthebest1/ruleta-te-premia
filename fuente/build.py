@@ -11,7 +11,8 @@ import os;os.makedirs('dist',exist_ok=True);open('dist/index.html','w').write(s)
 import shutil
 from PIL import Image
 A='app';shutil.rmtree(A,ignore_errors=True);os.makedirs(A)
-h=s.replace('</title>','</title>\n<meta name="robots" content="noindex">\n<meta name="description" content="La Ruleta Te Premia, de Droguerías Los Andes">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icono-192.png">\n<link rel="apple-touch-icon" href="icono-180.png">\n<meta name="theme-color" content="#0a3cad">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Ruleta">',1)
+h=re.sub(r',VOZ="[^"]*",VOZI=\{.*?\};</script>',';</script>',s,count=1,flags=re.S);assert len(h)<len(s)-90000 # la app lee la voz de voz/, así se puede cambiar
+h=h.replace('</title>','</title>\n<meta name="robots" content="noindex">\n<meta name="description" content="La Ruleta Te Premia, de Droguerías Los Andes">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icono-192.png">\n<link rel="apple-touch-icon" href="icono-180.png">\n<meta name="theme-color" content="#0a3cad">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Ruleta">',1)
 h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h).replace('</body>',"<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>\n</body>")
 open(A+'/index.html','w').write(h);open(A+'/.nojekyll','w').close()
 im=Image.open('a.jpg').crop((0,430,1080,1510))
@@ -23,11 +24,11 @@ shutil.copytree('site',A+'/fuente',ignore=shutil.ignore_patterns('voz'))
 shutil.copy('build.py',A+'/fuente/build.py')
 v=sorted('voz/'+f for f in os.listdir('site/voz') if f.endswith('.mp3') and f!='base.mp3')
 open(A+'/sw.js','w').write('''// Permite instalar la app y usarla sin internet
-const C='ruleta-1',BASE=['./','manifest.webmanifest','icono-192.png'],VOZ='''+json.dumps(v)+''';
+const C='ruleta-2',BASE=['./','manifest.webmanifest','icono-192.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(BASE)))});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ruleta-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()).then(()=>caches.open(C)).then(c=>Promise.all(VOZ.map(f=>c.add(f).catch(()=>{}))))));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ruleta-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()).then(()=>caches.open(C)).then(async c=>{const r=await fetch('voz/indice.json',{cache:'no-cache'});await c.put('voz/indice.json',r.clone());const i=await r.json(),v=i._v||'';for(const p of new Set(Object.values(i).filter(Array.isArray).map(x=>x[0])))await c.add(`voz/${p}.mp3?v=${v}`).catch(()=>{})}).catch(()=>{})));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
-  if(e.request.url.includes('/voz/'))e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+  if(/\\/voz\\/.*\\.mp3/.test(e.request.url))e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{if(n.ok&&n.status===200){const k=n.clone();caches.open(C).then(c=>c.put(e.request,k))}return n})));
   else e.respondWith(fetch(e.request).then(r=>{if(r.ok){const k=r.clone();caches.open(C).then(c=>c.put(e.request,k))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})))});
 ''')
 open(A+'/README.md','w').write('# La Ruleta Te Premia\n\nRuleta virtual en 3D de Droguerías Los Andes.\n\n- `index.html`: la app completa.\n- `voz/`: saludos con nombres.\n- `fuente/`: código legible.\n')
