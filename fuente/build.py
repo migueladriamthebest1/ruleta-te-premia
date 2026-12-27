@@ -19,12 +19,13 @@ im=Image.open('a.jpg').crop((0,430,1080,1510))
 for n in(180,192,512):im.resize((n,n),Image.LANCZOS).save(f'{A}/icono-{n}.png')
 m=Image.new('RGB',(512,512),(10,60,173));m.paste(im.resize((400,400),Image.LANCZOS),(56,56));m.save(A+'/icono-maskable.png')
 json.dump({"name":"La Ruleta Te Premia","short_name":"Ruleta","lang":"es-CO","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#0a3cad","theme_color":"#0a3cad","icons":[{"src":"icono-192.png","sizes":"192x192","type":"image/png"},{"src":"icono-512.png","sizes":"512x512","type":"image/png"},{"src":"icono-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},open(A+'/manifest.webmanifest','w'),ensure_ascii=False,indent=1)
+subprocess.run('npx esbuild site/video.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=app/video.js',shell=True,check=True)
 shutil.copytree('site/voz',A+'/voz')
 shutil.copytree('site',A+'/fuente',ignore=shutil.ignore_patterns('voz'))
 shutil.copy('build.py',A+'/fuente/build.py')
 v=sorted('voz/'+f for f in os.listdir('site/voz') if f.endswith('.mp3') and f!='base.mp3')
 open(A+'/sw.js','w').write('''// Permite instalar la app y usarla sin internet
-const C='ruleta-4',BASE=['./','manifest.webmanifest','icono-192.png'];
+const C='ruleta-5',BASE=['./','video.js','manifest.webmanifest','icono-192.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(BASE)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ruleta-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()).then(()=>caches.open(C)).then(async c=>{const r=await fetch('voz/indice.json',{cache:'no-cache'});await c.put('voz/indice.json',r.clone());const i=await r.json(),v=i._v||'';for(const p of new Set(Object.values(i).filter(Array.isArray).map(x=>x[0])))await c.add(`voz/${p}.mp3?v=${v}`).catch(()=>{})}).catch(()=>{})));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;

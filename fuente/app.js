@@ -2,7 +2,6 @@ import * as T from './lib/three.module.min.js';
 import {RoomEnvironment} from './lib/RoomEnvironment.js';
 import {C,LOW,mat,mesh,box,makePrizes,gift} from './prizes.js';
 import {makeGirl} from './girl.js';
-import {Muxer,ArrayBufferTarget} from './lib/mp4-muxer.mjs';
 const $=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z),cl=T.MathUtils.clamp,mix=T.MathUtils.lerp,sm=(t,a,b)=>T.MathUtils.smoothstep(t,a,b),TAU=Math.PI*2;
 const back=u=>{u=cl(u,0,1);const c=1.9;return 1+(c+1)*(u-1)**3+c*(u-1)**2};
 
@@ -186,38 +185,28 @@ async function boot(){
   function begin(now,name,p){const it={id:p.id,...ITEMS[p.id]},a0=base%TAU,want=(p.a-90)*Math.PI/180;let tot=want-a0;tot=((tot%TAU)+TAU)%TAU+TAU*6;setSay(name?`¡Vamos a girar, ${name}!`:'¡Vamos a girar!');setWin(it,name);run={t0:now,a0,tot,win:it,name};lastS=slice(90+a0*180/Math.PI)}
   function record(){file=null;if(!self.MediaRecorder||!R.domElement.captureStream)return;const ty=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!ty)return;try{const st=R.domElement.captureStream(30);if(recD)recD.stream.getAudioTracks().forEach(a=>st.addTrack(a));const r=new MediaRecorder(st,{mimeType:ty,videoBitsPerSecond:12e6}),ck=[];r.ondataavailable=e=>e.data.size&&ck.push(e.data);r.onstop=()=>{file=new Blob(ck,{type:ty});file.ext=ty.includes('mp4')?'mp4':'webm';if(dl)$('save').hidden=false};r.start(1000);return r}catch{}}
   let rec=null;
-  // ---------- Video en alta calidad ----------
-  // Al terminar el giro se dibuja otra vez cuadro por cuadro a 1080x1920: no depende de la velocidad del celular.
-  // Si el celular no puede codificar así, se usa la grabación en vivo (record).
-  let hq=null,turno=0,armando=null;
-  const buscaHQ=async()=>{if(!self.VideoEncoder||!self.AudioEncoder||!self.OfflineAudioContext)return null;
-    const A=[{codec:'mp4a.40.2',mux:'aac'}],V=[{codec:'avc1.640028',mux:'avc'},{codec:'avc1.4d0028',mux:'avc'},{codec:'avc1.42e028',mux:'avc'}];if(self.__codecs){A.push(self.__codecs.a);V.push(self.__codecs.v)}
-    let a,v;for(const x of A){const c={codec:x.codec,sampleRate:48000,numberOfChannels:1,bitrate:160000};if((await AudioEncoder.isConfigSupported(c).catch(()=>({}))).supported){a={c,mux:x.mux};break}}
-    if(!a)return null;for(const x of V){const c={codec:x.codec,width:1080,height:1920,framerate:30,bitrate:14e6,latencyMode:'quality',...(x.mux==='avc'?{avc:{format:'avc'}}:{})};if((await VideoEncoder.isConfigSupported(c).catch(()=>({}))).supported){v={c,mux:x.mux};break}}
-    return v?{a,v}:null};
+  // ---------- Video ----------
+  // Se arma durante el giro (video.js), así queda listo apenas termina. Sin ese soporte, se usa record().
+  let guardando=false,hq=false,cinta=null,ultimo=-1;const TAM={alta:[1080,1920],media:[720,1280],baja:[540,960]};let cal='alta';
+  const listoHQ=(async()=>{if(!self.VideoEncoder||!self.OfflineAudioContext)return;
+    await new Promise((ok,no)=>{const e=document.createElement('script');e.src='video.js';e.onload=ok;e.onerror=no;document.head.append(e)});
+    let g=null;try{g=localStorage.getItem('ruleta-cal')}catch{}
+    if(g)cal=g;else{ // mide cuánto tarda este equipo en dibujar a tamaño grande
+      busy=true;const v=R.getSize(new T.Vector2),gl=R.getContext(),px=new Uint8Array(4);R.setSize(1080,1920,false);const m=()=>{frame(clock());gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)};m();m();const t=performance.now();for(let i=0;i<6;i++)m();const ms=(performance.now()-t)/6;R.setSize(v.x,v.y,false);busy=false;if(ms>24)cal='media'}
+    if(!await self.VID.sirve(...TAM[cal])){if(cal==='alta')cal='media';if(!await self.VID.sirve(...TAM[cal]))return}
+    hq=true})().catch(()=>{busy=false});
   async function sonido(r){ // la misma música y voz, calculadas aparte
-    const o=new OfflineAudioContext(1,Math.ceil(END*48000),48000),viejo=[ac,out,mus,vox];
-    try{ac=o;out=o.createDynamicsCompressor();const g=o.createGain();g.gain.value=.75;out.connect(g);g.connect(o.destination);mus=o.createGain();mus.connect(out);vox=o.createGain();vox.gain.value=1.5;vox.connect(g);score(.02);speak(.02);
+    const O=self.OfflineAudioContext,o=new O(2,Math.ceil((END+.05)*48000),48000),viejo=[ac,out,mus,vox];
+    try{ac=o;out=o.createDynamicsCompressor();const g=o.createGain();g.gain.value=.75;out.connect(g);g.connect(o.destination);mus=o.createGain();mus.connect(out);vox=o.createGain();vox.gain.value=1.5;vox.connect(g);score(0.02);speak(.02);
       let s=slice(90+r.a0*180/Math.PI);for(let i=1;i<DUR*60;i++){const u=i/60/DUR,n=slice(90+(r.a0+r.tot*prog(u))*180/Math.PI);if(n!==s){s=n;tac((prog(u)-prog(u-.004))*r.tot/.004/DUR,T0+i/60+.02)}}
-    }finally{[ac,out,mus,vox]=viejo}return (await o.startRendering()).getChannelData(0)}
-  async function armar(r,w,h,yo,avance){
-    let mal=null;const fin=END,target=new ArrayBufferTarget,mx=new Muxer({target,fastStart:'in-memory',firstTimestampBehavior:'offset',video:{codec:hq.v.mux,width:w,height:h,frameRate:30},audio:{codec:hq.a.mux,numberOfChannels:1,sampleRate:48000}});
-    const ve=new VideoEncoder({output:(c,m)=>mx.addVideoChunk(c,m),error:e=>mal=e}),ae=new AudioEncoder({output:(c,m)=>mx.addAudioChunk(c,m),error:e=>mal=e});
-    const pausa=()=>new Promise(q=>setTimeout(q,0)),sz=R.getSize(new T.Vector2),som=sun.castShadow,ms=sun.shadow.mapSize.x,mapa=n=>{if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);sun.shadow.map?.dispose();sun.shadow.map=null}};
-    try{const pcm=await sonido(r);ae.configure(hq.a.c);for(let i=0;i<pcm.length;i+=4800){const d=pcm.slice(i,i+4800),a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:d.length,numberOfChannels:1,timestamp:Math.round(i/48000*1e6),data:d});ae.encode(a);a.close()}
-      ve.configure({...hq.v.c,width:w,height:h,bitrate:w<1000?9e6:14e6});R.setSize(w,h,false);sun.castShadow=true;mapa(2048);lastS=slice(90+r.a0*180/Math.PI);kick=0;const N=Math.floor(fin*30);
-      for(let i=0;i<N;i++){if(mal)throw mal;if(yo!==turno)return null;frame(r.t0+i/30);const f=new VideoFrame(R.domElement,{timestamp:Math.round(i*1e6/30),duration:33333});ve.encode(f,{keyFrame:i%60===0});f.close();while(ve.encodeQueueSize>4&&!mal)await new Promise(q=>setTimeout(q,4));if(i%3===0){avance(i/N);await pausa()}}
-      await ve.flush();await ae.flush();if(mal)throw mal;mx.finalize();const b=new Blob([target.buffer],{type:'video/mp4'});b.ext='mp4';return b
-    }finally{for(const e of[ve,ae])if(e.state!=='closed')e.close();R.setSize(sz.x,sz.y,false);sun.castShadow=som;mapa(ms)}}
-  async function videoHQ(){const r=run,yo=++turno,c=R.domElement;let luz=null;
-    // mientras se arma, queda a la vista la última imagen
-    frame(r.t0+END-.05);const foto=cv(c.width,c.height,g=>g.drawImage(c,0,0));foto.id='foto';$('stage').append(foto);const av=document.createElement('div');av.id='avance';av.innerHTML='<b></b><i></i>';$('stage').append(av);busy=true;
-    const avance=p=>{av.firstChild.textContent=`Preparando el video en alta calidad: ${Math.round(p*100)} %`;av.lastChild.style.width=p*100+'%'};avance(0);$('note').textContent='Espera a que termine. Si giras de nuevo, este video se pierde.';
-    try{luz=await navigator.wakeLock?.request('screen')}catch{}
-    let b=null;try{for(const[w,h]of[[1080,1920],[720,1280]]){try{b=await armar(r,w,h,yo,avance);break}catch(e){console.warn('video',w,e)}}}finally{busy=false;foto.remove();av.remove();luz?.release?.().catch(()=>{})}
-    if(yo!==turno)return;if(b){file=b;if(dl){$('save').hidden=false;if(LOW)$('save').scrollIntoView({block:'center',behavior:'smooth'})}$('note').textContent=LOW?'Video listo. Toca el botón y elige WhatsApp y el cliente.':'Video listo en alta calidad.'}else{hq=null;$('note').textContent='No se pudo armar el video en alta calidad. El próximo giro se grabará en vivo.'}}
-  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done)return;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';turno++;file=null;try{audio()}catch{}const p=pick(),cl=await Promise.race([lines(name,p.id),new Promise(r=>setTimeout(r,6000,null))]);await armando;layout(cl);rec=hq?null:record();const lag=rec?.12:0;if(ac){score(ac.currentTime+lag+.02);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
-  function finish(){run.done=true;if(hq)armando=videoHQ();const w=run.win;msg=`¡Felicitaciones${run.name?', '+run.name:''}! Por tu domicilio con Droguerías Los Andes giraste La Ruleta Te Premia y ganaste ${w.m}.`;$('msg').textContent=msg;$('res').hidden=false;$('go').disabled=false;$('go').textContent='Girar para otro cliente';$('nom').value='';$('voz').textContent=''}
+    }finally{[ac,out,mus,vox]=viejo}return o.startRendering()}
+  async function guardar(c,r){guardando=true; // la imagen queda quieta un instante para cerrar el video rápido
+    try{const{video,cuadros}=await c.cerrar();guardando=false;const parte=cuadros/(END*30);if(parte<.7)cal=cal==='alta'?'media':'baja'; // si se atrasó, el siguiente sale más liviano y fluido
+      try{localStorage.setItem('ruleta-cal',cal)}catch{}
+      if(run!==r)return;video.ext='mp4';file=video;self.__cinta=[cuadros,parte,cal];if(dl)$('save').hidden=false;$('note').textContent=LOW?'Video listo. Toca el botón y elige WhatsApp y el cliente.':'Video listo.'
+    }catch(e){guardando=false;console.warn('video',e);hq=false;if(run===r)$('note').textContent='No se pudo armar el video de este giro. El próximo se grabará de otra forma.'}}
+  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done)return;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';file=null;try{audio()}catch{}const p=pick(),cl=await Promise.race([lines(name,p.id),new Promise(r=>setTimeout(r,6000,null))]);await Promise.race([listoHQ,new Promise(r=>setTimeout(r,8000))]);layout(cl);cinta=null;ultimo=-1;if(hq){try{R.setSize(...TAM[cal],false);cinta=await self.VID.abrir(R.domElement)}catch(e){console.warn('video',e);hq=false}}rec=cinta?null:record();const lag=rec?.12:cinta?.15:0;if(ac){score(ac.currentTime+lag+.02);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(cinta)cinta.sonido(sonido(run));if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
+  function finish(){run.done=true;if(cinta){guardar(cinta,run);cinta=null}const w=run.win;msg=`¡Felicitaciones${run.name?', '+run.name:''}! Por tu domicilio con Droguerías Los Andes giraste La Ruleta Te Premia y ganaste ${w.m}.`;$('msg').textContent=msg;$('res').hidden=false;$('go').disabled=false;$('go').textContent='Girar para otro cliente';$('nom').value='';$('voz').textContent=''}
   $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(msg);$('note').textContent='Mensaje copiado.'}catch{$('note').textContent='No se pudo copiar. Selecciona el texto y cópialo.'}});
   $('save').addEventListener('click',async()=>{if(!file||!dl)return;const n=(run.name||'cliente').normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'cliente';try{await dl.save({filename:`ruleta-${n}.${file.ext}`,data:file});$('note').textContent=LOW?(copiado?'La felicitación quedó copiada: puedes pegarla en el chat.':'Video enviado al menú de compartir.'):'Video guardado.'}catch(e){$('note').textContent=e?.code==='declined'?'No se guardó el video.':'Aquí no se pudo guardar el video. Abre la ruleta en el navegador del computador.'}});
   // Fuera de Claude (app instalada): en celular abre el menú de compartir, por ejemplo WhatsApp; en computador descarga
@@ -230,10 +219,11 @@ async function boot(){
   $('nom').addEventListener('input',()=>{const v=$('nom').value,k=nameKey(v);if(k)pack(VI[k+'1'][0]);$('voz').textContent=nk(v).length>2&&VI?(k?'La chica dirá su nombre.':'La chica saludará sin decir el nombre.'):''});
   const clock=()=>performance.now()/1000;
   G.faces.forEach(t=>R.initTexture(t));$('load').remove();$('stage').append(R.domElement);R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Ruleta de premios en 3D con una chica de Droguerías Los Andes');$('go').disabled=false;
-  if(self.__test){self.__api={videoHQ:()=>videoHQ(),score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,slice,pick,T0,DUR,TW,END};return}
+  if(self.__test){self.__api={score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,slice,pick,T0,DUR,TW,END};return}
   R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();self.falla?.('memoria')});
   // si el celular va lento, baja sombras y luego tamaño
-  buscaHQ().then(x=>{hq=x;self.__hq=x}).catch(()=>{});
-  let ft0=0,fn=0,lvl=0;const pace=n=>{if(run&&!run.done||lvl>1){fn=0;return}if(!fn){ft0=n}if(++fn>35){const f=(fn-1)/(n-ft0);fn=0;if(f<24){lvl++;if(lvl===1){sun.castShadow=false}else if(LOW)R.setSize(540,960,false)}else if(f>27)lvl=2}};
-  R.setAnimationLoop(()=>{const n=clock();if(document.hidden||busy){fn=0;return}pace(n);frame(n);if(run&&!run.done){const t=n-run.t0;if(t>TW+2.2&&!run.shown){run.shown=true}if(t>END){if(rec&&rec.state!=='inactive')rec.stop();finish()}}})}
+  let ft0=0,fn=0,lvl=0;const pace=n=>{if(run&&!run.done||lvl>1){fn=0;return}if(!fn){ft0=n}if(++fn>35){const f=(fn-1)/(n-ft0);fn=0;if(f<24){lvl++;sun.castShadow=false;lvl=2}else if(f>27)lvl=2}};
+  R.setAnimationLoop(()=>{const n=clock();if(document.hidden||busy||guardando){fn=0;return}pace(n);
+    if(cinta&&run&&!run.done){const i=Math.floor((n-run.t0)*30);if(i<0){frame(n);return}if(i===ultimo)return;ultimo=i;frame(run.t0+i/30);if(i/30<END)cinta.cuadro(i)}else frame(n);
+    if(run&&!run.done){const t=n-run.t0;if(t>TW+2.2&&!run.shown){run.shown=true}if(t>END){if(rec&&rec.state!=='inactive')rec.stop();finish()}}})}
 boot().then(()=>{self.lista=true}).catch(e=>{console.error(e);self.falla?.(String(e&&e.message||e).slice(0,90))});
