@@ -12,6 +12,7 @@ LOTE=48
 JOVENES=[('Leda','juvenil'),('Laomedeia','animada'),('Zephyr','brillante'),('Aoede','fresca')]
 NUM=['uno','dos','tres','cuatro','cinco']
 class SinCupo(Exception):pass
+class Rechazo(Exception):pass
 def aviso(t):
     print(t,flush=True);p=os.environ.get('GITHUB_STEP_SUMMARY')
     if p:open(p,'a').write(t+'\n\n')
@@ -26,11 +27,11 @@ def pedir(ruta,cuerpo=None):
                 if i<1 and not re.search('day|daily',t,re.I):time.sleep(float(os.environ.get('ESPERA','65')));continue
                 raise SinCupo(t)
             if e.code>=500 and i<2:time.sleep(10);continue
-            raise SystemExit(f'Google respondió {e.code}: {t}')
+            raise Rechazo(f'Google respondió {e.code}: {t}')
 def hablar(texto,voz,modelo):
     j=pedir('/interactions',{'model':modelo,'input':[{'type':'user_input','content':[{'type':'text','text':texto,'annotations':[{'type':'speech_metadata','style':ESTILO}]}]}],'response_format':{'type':'audio'},'generation_config':{'speech_config':[{'voice':voz}]}})
     d=[c['data'] for s in j.get('steps',[]) if s.get('type')=='model_output' for c in s.get('content',[]) if c.get('type')=='audio']
-    if not d:raise SystemExit('Google no devolvió audio.')
+    if not d:raise Rechazo('Google no devolvió audio.')
     b=base64.b64decode(d[-1]);sr=24000
     if b[:4]==b'RIFF':
         w=wave.open(io.BytesIO(b));sr=w.getframerate();b=w.readframes(w.getnframes())
@@ -51,29 +52,64 @@ def cortar(x,sr,n):
     ini=[a]+[q[2] for q in g];fin=[q[1] for q in g]+[b]
     return [x[max(0,(p-4)*k):(q+9)*k] for p,q in zip(ini,fin)]
 _m=None
-def oir(x,sr):
+def oido():
     global _m
     if _m is None:
         from faster_whisper import WhisperModel
         _m=WhisperModel(os.environ.get('OIDO','small'),device='cpu',compute_type='int8')
+    return _m
+def oir(x,sr):
     y=np.interp(np.arange(0,len(x),sr/16000),np.arange(len(x)),x).astype(np.float32)
-    return ' '.join(s.text for s in _m.transcribe(np.pad(y,4000),language='es',beam_size=2,without_timestamps=True)[0])
+    return ' '.join(s.text for s in oido().transcribe(np.pad(y,4000),language='es',beam_size=2,without_timestamps=True)[0])
+def cortar_palabras(x,sr,textos):
+    """Corta ubicando cada palabra del texto en el audio; sirve si las pausas salieron cortas."""
+    y=np.interp(np.arange(0,len(x),sr/16000),np.arange(len(x)),x).astype(np.float32)
+    W=[w for s in oido().transcribe(y,language='es',beam_size=3,word_timestamps=True,condition_on_previous_text=False)[0] for w in s.words if clave(w.word)]
+    E=[(clave(p),i) for i,t in enumerate(textos) for p in t.split() if clave(p)];n,m=len(E),len(W)
+    if not m:return None
+    D=np.zeros((n+1,m+1));D[:,0]=-.6*np.arange(n+1);D[0]=-.6*np.arange(m+1);sim=np.array([[2*difflib.SequenceMatcher(None,a,clave(w.word)).ratio()-.8 for w in W] for a,_ in E])
+    for i in range(1,n+1):
+        for j in range(1,m+1):D[i,j]=max(D[i-1,j-1]+sim[i-1,j-1],D[i-1,j]-.6,D[i,j-1]-.6)
+    i,j=n,m;T={}
+    while i and j:
+        if abs(D[i,j]-D[i-1,j-1]-sim[i-1,j-1])<1e-9:
+            k=E[i-1][1];a,b=T.get(k,(9e9,0));T[k]=(min(a,W[j-1].start),max(b,W[j-1].end));i-=1;j-=1
+        elif abs(D[i,j]-D[i-1,j]+.6)<1e-9:i-=1
+        else:j-=1
+    q=int(sr*.01);e=np.convolve(np.abs(x),np.ones(q*2)/(q*2),'same')[::q]
+    def valle(a,b):  # el punto más silencioso entre dos frases
+        a,b=int(a*100),int(b*100)+1;a=max(0,min(a,len(e)-2));b=max(a+1,min(b,len(e)));return (a+int(e[a:b].argmin()))*q
+    K=range(len(textos));c=[]
+    for k in K:
+        if k not in T:c.append(None);continue
+        a,b=T[k];p=T[k-1][1] if k-1 in T else max(0,a-.4);s=T[k+1][0] if k+1 in T else b+.4
+        u=valle(min(p,a)-.05,a+.05);v=valle(b-.05,max(s,b)+.05);z=x[u:v];on=np.where(np.abs(z)>max(.01,np.abs(z).max()*.03))[0] if len(z) else []
+        c.append(z[max(0,on[0]-int(sr*.03)):on[-1]+int(sr*.08)] if len(on) and len(z)>sr*.2 else None)
+    return c
 lim=lambda s:re.sub('[^a-z ]','',unicodedata.normalize('NFD',s.lower())).strip()
 par=lambda a,b:difflib.SequenceMatcher(None,lim(a),lim(b)).ratio()
 clave=lambda s:lim(s).replace(' ','')
 def lote(textos,voz,modelo):
     """Pide todo en una sola solicitud, corta y comprueba cada frase."""
-    x,sr=hablar('\n\n<short pause>\n\n'.join(textos),voz,modelo);c=cortar(x,sr,len(textos))
-    if not c:return [None]*len(textos),sr
-    p=[par(t,oir(y,sr)) for t,y in zip(textos,c)];ok=[]
-    for i,q in enumerate(p):  # un nombre raro pasa si sus vecinos quedaron bien alineados
-        vec=[p[j] for j in(i-1,i+1) if 0<=j<len(p)];ok.append(q>=.72 or (q>=.5 and min(vec)>=.72))
-    return [y if o else None for y,o in zip(c,ok)],sr
+    x,sr=hablar('\n\n<short pause>\n\n'.join(textos),voz,modelo);fin=[(0,None,'')]*len(textos)
+    print(f'Audio de {len(x)/sr:.0f} s para {len(textos)} frases')
+    for f in(cortar(x,sr,len(textos)),cortar_palabras(x,sr,textos)):
+        if not f:continue
+        h=[oir(y,sr) if y is not None else '' for y in f];p=[par(t,q) for t,q in zip(textos,h)];n=len(p)
+        for i,q in enumerate(p):  # un nombre raro pasa si sus vecinos quedaron bien alineados
+            vec=[p[j] for j in(i-1,i+1) if 0<=j<n]
+            if f[i] is not None and (q>=.72 or (q>=.5 and min(vec)>=.72)):
+                if fin[i][1] is None or q>fin[i][0]+.05:fin[i]=(q,f[i],h[i])
+            elif fin[i][1] is None:fin[i]=(q,None,h[i])
+        if sum(z[1] is not None for z in fin)==n:break
+    for t,z in zip(textos,fin):
+        if z[1] is None:print('  No quedó bien:',t,'| se oyó:',z[2].strip())
+    return [z[1] for z in fin],sr
 def muestras():
     vis={}
     for f in({'region_code':'CO'},{'language_code':'es-CO'},{'search':'Colombia'}):
         try:r=pedir('/voices?'+urllib.parse.urlencode({**f,'gender':'female','page_size':200}))
-        except SystemExit as e:print('Filtro sin resultado:',f,e);continue
+        except Rechazo as e:print('Filtro sin resultado:',f,e);continue
         for v in r.get('voices',[]):
             if v.get('region_code')=='CO' or 'colomb' in json.dumps(v).lower() or v.get('language_code','').lower()=='es-co':vis[v['id']]=v
     print(len(vis),'voces colombianas de mujer:',*vis)
@@ -103,9 +139,10 @@ def poner(cual):
         for _ in range(3):  # la voz anterior no se toca hasta tener las 15 frases
             falta=[k for k in ks if k not in res]
             if not falta:break
-            try:y,sr=lote([FRASES[k] for k in falta],voz,M)
+            try:y,sr=lote(tx,voz,M)  # siempre todas: cuesta la misma solicitud y Google rechaza textos muy cortos
             except SinCupo:raise SystemExit('Se acabó el cupo de Google por hoy. La voz anterior sigue igual. Intenta mañana.')
-            res.update({k:mp3(c,sr) for k,c in zip(falta,y) if c is not None})
+            except Rechazo as e:print(e);time.sleep(5);continue
+            res.update({k:mp3(c,sr) for k,c in zip(ks,y) if c is not None and k not in res})
         falta=[k for k in ks if k not in res]
         if falta:raise SystemExit(f'No se entendieron estas frases: {falta}. La voz anterior sigue igual. Vuelve a intentar.')
         for f in os.listdir(VOZ):
@@ -123,6 +160,8 @@ def poner(cual):
         L=sorted(L,key=lambda n:P.get(clave(n),0))[:LOTE]
         try:y,sr=lote([f'¡Hola, {n}!' for n in L],voz,M)
         except SinCupo:cupo=False;break
+        except Rechazo as e:
+            print(e);y,sr=[None]*len(L),0
         for n,c in zip(L,y):
             k=clave(n);P[k]=P.get(k,0)+1
             if c is None:continue
@@ -133,3 +172,4 @@ if __name__=='__main__':
     if not CLAVE:raise SystemExit('Falta la clave: crea el secreto GEMINI_API_KEY en los ajustes del repositorio.')
     try:muestras() if sys.argv[1]=='muestras' else poner(sys.argv[2].strip())
     except SinCupo as e:raise SystemExit(f'Se acabó el cupo de Google por hoy: {e}')
+    except Rechazo as e:raise SystemExit(str(e))
