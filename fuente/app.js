@@ -1,7 +1,7 @@
 import * as T from './lib/three.module.min.js';
 import {C,LOW,mat,mesh,box,makePrizes,gift} from './prizes.js';
 import {makeGirl} from './girl.js';
-import {drogueria,chispas,camaras,lente} from './cine.js';
+import {drogueria,chispas,camaras,lente,ajuste} from './cine.js';
 const $=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z),cl=T.MathUtils.clamp,mix=T.MathUtils.lerp,sm=(t,a,b)=>T.MathUtils.smoothstep(t,a,b),TAU=Math.PI*2;
 const back=u=>{u=cl(u,0,1);const c=1.9;return 1+(c+1)*(u-1)**3+c*(u-1)**2};
 
@@ -109,7 +109,7 @@ async function boot(){
 
   // ---------- Estado y fotograma ----------
   let busy=false,run=null,base=.35,lastS=-1,kick=0,tick=()=>{};
-  const pose=(a,b,k)=>a.clone().lerp(b,cl(k,0,1)),hL=V(-.255,.10,.075),pL=V(-1,-.1,-.75),pR=V(1,-.35,-.45),mira=V(),v1=V(),v2=V(),look=V();
+  const pose=(a,b,k)=>a.clone().lerp(b,cl(k,0,1)),hL=V(-.375,.135,.10),pL=V(-.35,-.1,-1),pR=V(.45,-1,-.30),mira=V(),pal=V(),pa2=V(),v1=V(),v2=V(),look=V();
   // ---------- Labios ----------
   // Cada letra tiene su forma de boca: [abre, estira, redondea]. Se reparten sobre la parte sonora de la voz.
   const BOCA={a:[.92,.25,0],e:[.55,.55,0],i:[.28,.85,0],o:[.60,0,.85],u:[.28,0,1],m:[0,.1,0],b:[0,.1,0],p:[0,.1,0],f:[.10,.3,0],v:[.04,.2,0],s:[.16,.5,0],z:[.16,.5,0],c:[.22,.3,0],t:[.20,.35,0],d:[.24,.3,0],n:[.22,.3,0],'ñ':[.22,.5,0],l:[.32,.3,0],r:[.28,.25,0],j:[.36,.2,0],g:[.32,.15,.1],k:[.30,.2,0],q:[.3,.2,0],x:[.24,.4,0],y:[.22,.6,0],w:[.24,0,.9]};
@@ -120,7 +120,7 @@ async function boot(){
     const tr=s.split(',').map(x=>[...x].filter(q=>BOCA[q])),peso=q=>'aeiou'.includes(q)?1.55:.8,K=[],reparte=(l,zs)=>{const tot=zs.reduce((n,z)=>n+z[1]-z[0],0),sum=l.reduce((n,q)=>n+peso(q),0);let w=0;for(const q of l){let m=(w+peso(q)/2)/sum*tot;w+=peso(q);for(const z of zs){const d=z[1]-z[0];if(m<=d){K.push([(z[0]+m)/50,...BOCA[q]]);break}m-=d}}};
     if(!Z.length)return K;if(tr.length>1&&Z.length>=tr.length){ // corta en los silencios más largos
       const h=Z.slice(1).map((z,i)=>[z[0]-Z[i][1],i+1]).sort((x,y)=>y[0]-x[0]).slice(0,tr.length-1).map(x=>x[1]).sort((x,y)=>x-y);let q=0;tr.forEach((l,i)=>{const f=h[i]??Z.length;reparte(l,Z.slice(q,f));q=f})}else reparte(tr.flat(),Z);return K}
-  const F3=[0,0,0];function forma(t){F3.fill(0);const s=SEG.find(s=>t>=s.at-.05&&t<s.at+s.d+.08);if(!s||!s.K||!s.K.length)return F3;const x=t-s.at+.03,K=s.K;let i=0;while(i<K.length-1&&K[i+1][0]<x)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],u=b===a?0:cl((x-a[0])/Math.max(.02,b[0]-a[0]),0,1),e=u*u*(3-2*u),j=Math.max(0,Math.floor(x*50)),so=Math.max(s.env[j]||0,s.env[j-2]||0,s.env[j+2]||0),v=cl(so*5,0,1)*(.62+.38*Math.min(1,so*1.5));
+  const bk=[0,0,0,0,0],F3=[0,0,0];function forma(t){F3.fill(0);const s=SEG.find(s=>t>=s.at-.05&&t<s.at+s.d+.08);if(!s||!s.K||!s.K.length)return F3;const x=t-s.at+.03,K=s.K;let i=0;while(i<K.length-1&&K[i+1][0]<x)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],u=b===a?0:cl((x-a[0])/Math.max(.02,b[0]-a[0]),0,1),e=u*u*(3-2*u),j=Math.max(0,Math.floor(x*50)),so=Math.max(s.env[j]||0,s.env[j-2]||0,s.env[j+2]||0),v=cl(so*5,0,1)*(.62+.38*Math.min(1,so*1.5));
     F3[0]=mix(a[1],b[1],e)*v;F3[1]=mix(a[2],b[2],e)*v;F3[2]=mix(a[3],b[3],e)*v;return F3}
   const speaking=t=>SEG.some(s=>t>=s.at&&t<s.at+s.d),mouth=t=>{const s=SEG.find(s=>t>=s.at&&t<s.at+s.d);if(!s)return 0;const x=(t-s.at)*50,i=Math.floor(x);return mix(s.env[i]||0,s.env[i+1]||0,x-i)};
   function frame(now){
@@ -131,6 +131,7 @@ async function boot(){
     const sl=slice(90+ang*180/Math.PI);if(sl!==lastS){if(on&&u>0&&u<1){kick=now;if(!busy)tick(vel)}lastS=sl}
     const kd=now-kick;ptr.rotation.z=on&&u>0&&vel>9?-.16+.07*Math.sin(now*50):-.34*Math.exp(-kd*13)*Math.cos(kd*34);
     bulbs.forEach((b,i)=>{const s=wt>0?(Math.floor(now*7)+i)%2:on?(Math.floor(now*10)-i)%4===0:.5+.5*Math.sin(now*2.2+i*1.6);b.emissiveIntensity=1.2+5*s});barrido.value=Math.min(.42,vel/42);
+    const toma=plano(now,t,T0,TW,END,on),pl=toma.plano;
     // chica
     const ex=on?sm(t,T0+.9,T0+DUR)*(wt<0?1:0):0,w=wt>0?sm(wt,0,.35):0,hop=wt>0?Math.abs(Math.sin(cl(wt,0,2.1)/.7*Math.PI))*.26*(1-sm(wt,1.9,2.1)):0;
     const reach=on?sm(t,T0-.95,T0-.25):0,rel=on?sm(t,T0+.42,T0+1.0):0;
@@ -139,17 +140,17 @@ async function boot(){
     G.torso.rotation.set(0,0,on?(-.1*reach*(1-rel)-.12*sm(t,T0,T0+.4)*(1-rel))*(1-w):.022*Math.sin(now*1.7));G.torso.scale.y=1+.008*Math.sin(now*2.4);
     G.g.updateMatrixWorld(true);
     const gA=238*Math.PI/180+Math.min(ang-(on?run.a0:0),.36);v1.set(WC.x+Math.cos(gA)*(RR+.10)-.02,WC.y+Math.sin(gA)*(RR+.10)-.04,.27);G.torso.worldToLocal(v1);
-    const wave=V(.40+.055*Math.sin(now*6.5),.985,.17),ch=.02*Math.sin(now*9)*ex,clR=V(.062,.50+ch,.235),clL=V(-.062,.485+ch,.225);
+    const wave=V(.47+.05*Math.sin(now*6.5),1.10,.22),ch=.02*Math.sin(now*9)*ex,clR=V(.105,.60+ch,.36),clL=V(-.105,.585+ch,.35);
     let r=on?wave:wave,l=hL;
     if(on){r=pose(wave,v1,reach);r=pose(r,clR,rel);l=pose(hL,clL,rel)}
     if(wt>0){const p=sm(wt,2.0,2.5),up=.06*Math.sin(now*11);r=pose(r,pose(V(.36,1.20+up,.08),V(.62,.60,.34),p),w);l=pose(l,pose(V(-.36,1.20-up,.08),hL,p),w)}
-    G.R(r,pR,-1.5*(on?(1-reach)*(1-w):1),reach*(1-rel)*(1-w)*.5);G.L(l,pL);
+    {const k=on?reach*(1-w):0,a=reach*(1-rel)*(1-w),q=on?rel*(1-w):0,f=wt>0?w*(1-sm(wt,2.0,2.5)):0,pre=wt>0?sm(wt,2.0,2.5):0;pal.set(-.1,.05,1).lerp(pa2.set(-.3,-.35,-1),a).lerp(pa2.set(-1,.25,.1),q).lerp(pa2.set(-.2,1,.35),pre);G.R(r,pR,pal,mix(.07,.75,a)+.10*q+.05*pre,.55-k*.4);pal.set(1,0,-.15).lerp(pa2.set(1,.25,.1),q).lerp(pa2.set(.15,.1,1),f);G.L(l,pL,pal,mix(.30,.18,Math.max(q,f)),.35)}
     const idleT=on?0:.1*Math.sin(now*.8);G.head.rotation.set(on?mix(0,-.13,reach)*(1-w):0,on?mix(0,mix(.12,.3,rel),reach)*(1-w)+.12*w*sm(wt,2,2.6):idleT,-.05+(wt>0?.07*Math.sin(now*5.2):.035*Math.sin(now*1.3)));
     G.tail.rotation.set(0,.12*Math.sin(now*2.1),.1*Math.sin(now*2.1+1)+(hop?-hop*1.3:0)+ex*.09*Math.sin(now*14));
     const lv=on?mouth(t):0;G.head.rotation.x+=.05*lv*Math.sin(now*9);
     {const p=now%3.4,quieto=on&&(Math.abs(t-T0)<1||t>TW-1.2)&&wt<3.2,pes=quieto?0:Math.exp(-(((p-.09)/.052)**2)),fel=wt>0?sm(wt,0,.25)*(1-sm(wt,2.9,3.4)):0,sor=on&&wt<0?sm(t,T0+4.2,T0+5):0; // ojos y boca
     mira.copy(cam.position);if(on&&wt<0)mira.lerp(v2.set(WC.x+.9,WC.y+.1,.2),reach*(t<T0+1.7||t>T0+3.4?1:.0));else if(wt>.5&&wt<1.9)mira.lerp(hold.position,.8);mira.x+=.05*Math.sin(now*.9);
-    const f=on?forma(t):F3,h=on&&speaking(t)?1:0;G.gesto(Math.max(pes,.10,.30*fel),h?Math.min(1,f[0]*.88):fel*.36,h?mix(.34,.70,fel)*(1-.8*f[2])+f[1]*.36:mix(mix(.62,.35,sor),1,fel),f[2]*.95,mira)}
+    const f=on?forma(t):F3,h=on&&speaking(t)?1:0;const O=f[2],A=f[0],Ex=f[1];bk[0]=h?A*(1-O)*(1-Ex*.55)*.95:fel*.34;bk[1]=h?A*Ex*(1-O)*1.0:.38*(1-fel*.5);bk[2]=h?Ex*(1-A)*(1-O)*.55:0;bk[3]=h?O*A*1.25:0;bk[4]=h?O*(1-A)*.9:0;G.gesto(Math.max(pes,.03,.16*fel),bk,h?mix(.85,1.05,fel)*(1-.6*O):mix(mix(1.0,.7,sor),1.25,fel),mira,.38+.40*fel+.35*sor+(h?.18*lv:0),h&&A<.05&&f[2]<.05&&lv>.05?.25:0)}
     // premio
     const open=wt>0?back((wt-.25)/.5):0;lid.position.set(.62*open,wt>0?Math.sin(cl((wt-.25)/.7,0,1)*Math.PI)*.75-.52*sm(wt,.55,.95):0,-.35*open);lid.rotation.z=-1.9*sm(wt,.25,.95);
     if(!on||wt<=0){lid.rotation.z=0}gb.rotation.z=on&&u>.55&&wt<0?.035*Math.sin(now*38)*u:0;gb.scale.y=1+(on&&wt<0?.02*Math.sin(now*12)*u:0);
@@ -158,7 +159,6 @@ async function boot(){
     ray.visible=pu>0;ray.position.copy(hold.position).z-=.75;ray.scale.setScalar(Math.max(.01,pu*.98));ray.rotation.z=now*.5;
     confetti(wt);tienda.mover(now);salta(now,u>0&&u<1?vel:0,wt);
     // cámara
-    const toma=plano(now,t,T0,TW,END,on),pl=toma.plano;
     // textos: el título solo en los planos abiertos
     const ti=!on?1:pl==='entra'?1-sm(t,1.15,1.42):0;top.o.visible=ti>.01;top.o.scale.setScalar(Math.max(.001,.93*ti));top.o.position.y=766;
     const si=on?back((t-1.5)/.4)*(1-sm(t,T0-1.15,T0-.98)):0;say.o.visible=si>.01;say.o.scale.setScalar(Math.max(.01,si));
@@ -170,11 +170,11 @@ async function boot(){
   function audio(){if(ac){ac.resume();return}const A=self.AudioContext||self.webkitAudioContext;if(!A)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{} // en iPhone suena aunque esté en silencio
     ac=new A;out=ac.createDynamicsCompressor();const g=ac.createGain();g.gain.value=.75;out.connect(g);g.connect(ac.destination);mus=ac.createGain();mus.connect(out);vox=ac.createGain();vox.gain.value=1.5;vox.connect(g);recD=ac.createMediaStreamDestination();g.connect(recD);ac.resume()}
   // Voz: frases grabadas en voz/*.mp3; el índice dice dónde empieza y cuánto ocupa cada una
-  let VI=null,SEG=[];const packs={};
+  let VI=null,VIP=null,SEG=[];const packs={};
   const nk=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z ]/g,'').trim(),pack=p=>packs[p]||=(p==='base'&&self.VOZ?Promise.resolve(Uint8Array.from(atob(self.VOZ),c=>c.charCodeAt(0)).buffer):fetch(`voz/${p}.mp3?v=${VI&&VI._v||''}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})).catch(()=>{delete packs[p];return null});
   const nameKey=s=>{if(!VI)return'';const w=nk(s).split(/ +/).filter(x=>!['don','dona','sr','sra','senor','senora','senorita'].includes(x));return w[0]&&VI[w[0]+'1']?w[0]:''};
   async function clip(k){const i=VI&&VI[k];if(!i||!ac)return null;const b=await pack(i[0]);if(!b)return null;const a=await ac.decodeAudioData(b.slice(i[1],i[1]+i[2])),d=a.getChannelData(0),n=Math.floor(a.sampleRate/50),env=[];for(let j=0;j<d.length;j+=n){let s=0;for(let q=j;q<Math.min(d.length,j+n);q++)s+=d[q]*d[q];env.push(Math.sqrt(s/n))}const mx=Math.max(...env,.001);const E=env.map(x=>x/mx);return{a,env:E,d:a.duration,K:labios(k,E)}}
-  async function lines(name,id){try{let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola','_gracias','_gira',n&&VI[n+'2']?n+'2':'_felic','_p-'+id,'_fin'].map(clip));if(c.some(x=>!x))return null;return c}catch{return null}}
+  async function lines(name,id){try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola','_gracias','_gira',n&&VI[n+'2']?n+'2':'_felic','_p-'+id,'_fin'].map(clip));if(c.some(x=>!x))return null;return c}catch{return null}}
   const layout=c=>{SEG=[];if(!c){plan(2,5.6);return}const put=(x,at)=>{SEG.push({...x,at});return at+x.d};let e=put(c[0],.35);e=put(c[1],e+.1);const t0=e+.2;let w=.2+c[3].d+.12;const wp=w;w+=c[4].d+.35;const wf=w;w+=c[5].d;plan(t0,w+.9);put(c[2],T0+1.9);put(c[3],TW+.2);put(c[4],TW+wp);put(c[5],TW+wf)};
   const speak=o=>{for(const s of SEG){const b=ac.createBufferSource();b.buffer=s.a;b.connect(vox);b.start(o+s.at);mus.gain.setTargetAtTime(.3,o+s.at-.08,.05);mus.gain.setTargetAtTime(1,o+s.at+s.d,.12)}};
   const note=(f,at,d,v=.15,type='triangle',f2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+d);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.008);g.gain.exponentialRampToValueAtTime(.0008,at+d);o.connect(g).connect(mus);o.start(at);o.stop(at+d+.02)};
@@ -204,13 +204,14 @@ async function boot(){
   let rec=null;
   // ---------- Video ----------
   // Se arma durante el giro (video.js), así queda listo apenas termina. Sin ese soporte, se usa record().
-  let guardando=false,hq=false,cinta=null,ultimo=-1;const TAM={alta:[1080,1920],media:[720,1280],baja:[540,960]};let cal='alta';
+  let guardando=false,hq=false,cinta=null,ultimo=-1;const TAM=[720,1280];let cal='completa';const usa=c=>{cal=c;ajuste.dof=c==='completa';G.ligero(c!=='completa')}; // siempre 720x1280, que WhatsApp no vuelve a achicar; si el equipo va corto se quitan efectos, nunca tamaño
+ 
   const listoHQ=(async()=>{if(!self.VideoEncoder||!self.OfflineAudioContext)return;
     await new Promise((ok,no)=>{const e=document.createElement('script');e.src='video.js';e.onload=ok;e.onerror=no;document.head.append(e)});
-    let g=null;try{g=localStorage.getItem('ruleta-cal2')}catch{}
-    if(g)cal=g;else{ // mide cuánto tarda este equipo en dibujar a tamaño grande
-      busy=true;const v=R.getSize(new T.Vector2),gl=R.getContext(),px=new Uint8Array(4);R.setSize(1080,1920,false);const m=()=>{frame(clock());gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)};m();m();const t=performance.now();for(let i=0;i<6;i++)m();const ms=(performance.now()-t)/6;R.setSize(v.x,v.y,false);busy=false;if(ms>24)cal='media'}
-    if(!await self.VID.sirve(...TAM[cal])){if(cal==='alta')cal='media';if(!await self.VID.sirve(...TAM[cal]))return}
+    let g=null;try{g=localStorage.getItem('ruleta-cal3')}catch{}
+    if(g)usa(g);else{ // mide cuánto tarda este equipo en dibujar a tamaño grande
+      busy=true;const v=R.getSize(new T.Vector2),gl=R.getContext(),px=new Uint8Array(4);R.setSize(...TAM,false);const m=()=>{frame(clock());gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)};m();m();const t=performance.now();for(let i=0;i<6;i++)m();const ms=(performance.now()-t)/6;R.setSize(v.x,v.y,false);busy=false;if(ms>24)usa('ligera')}
+    if(!await self.VID.sirve(...TAM))return;
     hq=true})().catch(()=>{busy=false});
   async function sonido(r){ // la misma música y voz, calculadas aparte
     const O=self.OfflineAudioContext,o=new O(2,Math.ceil((END+.05)*48000),48000),viejo=[ac,out,mus,vox];
@@ -218,11 +219,11 @@ async function boot(){
       let s=slice(90+r.a0*180/Math.PI);for(let i=1;i<DUR*60;i++){const u=i/60/DUR,n=slice(90+(r.a0+r.tot*prog(u))*180/Math.PI);if(n!==s){s=n;tac((prog(u)-prog(u-.004))*r.tot/.004/DUR,T0+i/60+.02)}}
     }finally{[ac,out,mus,vox]=viejo}return o.startRendering()}
   async function guardar(c,r){guardando=true; // la imagen queda quieta un instante para cerrar el video rápido
-    try{const{video,cuadros}=await c.cerrar();guardando=false;const parte=cuadros/(END*30);if(parte<.7)cal=cal==='alta'?'media':'baja'; // si se atrasó, el siguiente sale más liviano y fluido
-      try{localStorage.setItem('ruleta-cal2',cal)}catch{}
+    try{const{video,cuadros}=await c.cerrar();guardando=false;const parte=cuadros/(END*30);if(parte<.75)usa('ligera'); // si se atrasó, el siguiente sale sin desenfoque y más fluido
+      try{localStorage.setItem('ruleta-cal3',cal)}catch{}
       if(run!==r)return;video.ext='mp4';file=video;self.__cinta=[cuadros,parte,cal];if(dl)$('save').hidden=false;$('note').textContent=LOW?'Video listo. Toca el botón y elige WhatsApp y el cliente.':'Video listo.'
     }catch(e){guardando=false;console.warn('video',e);hq=false;if(run===r)$('note').textContent='No se pudo armar el video de este giro. El próximo se grabará de otra forma.'}}
-  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done)return;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';file=null;try{audio()}catch{}const p=pick(),cl=await Promise.race([lines(name,p.id),new Promise(r=>setTimeout(r,6000,null))]);await Promise.race([listoHQ,new Promise(r=>setTimeout(r,8000))]);layout(cl);cinta=null;ultimo=-1;if(hq){try{R.setSize(...TAM[cal],false);cinta=await self.VID.abrir(R.domElement)}catch(e){console.warn('video',e);hq=false}}rec=cinta?null:record();const lag=rec?.12:cinta?.15:0;if(ac){score(ac.currentTime+lag+.02);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(cinta)cinta.sonido(sonido(run));if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
+  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done)return;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';file=null;try{audio()}catch{}const p=pick(),cl=await Promise.race([lines(name,p.id),new Promise(r=>setTimeout(r,6000,null))]);await Promise.race([listoHQ,new Promise(r=>setTimeout(r,8000))]);layout(cl);cinta=null;ultimo=-1;if(hq){try{R.setSize(...TAM,false);cinta=await self.VID.abrir(R.domElement)}catch(e){console.warn('video',e);hq=false}}rec=cinta?null:record();const lag=rec?.12:cinta?.15:0;if(ac){score(ac.currentTime+lag+.02);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(cinta)cinta.sonido(sonido(run));if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
   function finish(){run.done=true;if(cinta){guardar(cinta,run);cinta=null}const w=run.win;msg=`¡Felicitaciones${run.name?', '+run.name:''}! Por tu domicilio con Droguerías Los Andes giraste La Ruleta Te Premia y ganaste ${w.m}.`;$('msg').textContent=msg;$('res').hidden=false;$('go').disabled=false;$('go').textContent='Girar para otro cliente';$('nom').value='';$('voz').textContent=''}
   $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(msg);$('note').textContent='Mensaje copiado.'}catch{$('note').textContent='No se pudo copiar. Selecciona el texto y cópialo.'}});
   $('save').addEventListener('click',async()=>{if(!file||!dl)return;const n=(run.name||'cliente').normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'cliente';try{await dl.save({filename:`ruleta-${n}.${file.ext}`,data:file});$('note').textContent=LOW?(copiado?'La felicitación quedó copiada: puedes pegarla en el chat.':'Video enviado al menú de compartir.'):'Video guardado.'}catch(e){$('note').textContent=e?.code==='declined'?'No se guardó el video.':'Aquí no se pudo guardar el video. Abre la ruleta en el navegador del computador.'}});
@@ -232,7 +233,7 @@ async function boot(){
   self.claude?.use?.('downloads').then(d=>{dl=d;if(d&&file)$('save').hidden=false}).catch(()=>{});
   self.claude?.hot?.snapshot?.(()=>({nom:$('nom').value}));const back0=d=>{if(d?.nom)$('nom').value=d.nom};self.claude?.hot?.ready?self.claude.hot.ready(back0):back0(self.claude?.hot?.data);
 
-  (self.VOZI?Promise.resolve(self.VOZI):fetch('voz/indice.json',{cache:'no-cache'}).then(r=>r.json())).then(j=>{VI=j;pack('base')}).catch(()=>{});
+  VIP=(self.VOZI?Promise.resolve(self.VOZI):fetch('voz/indice.json',{cache:'no-cache'}).then(r=>r.json())).then(j=>{VI=j;pack('base')}).catch(()=>{});
   $('nom').addEventListener('input',()=>{const v=$('nom').value,k=nameKey(v);if(k)pack(VI[k+'1'][0]);$('voz').textContent=nk(v).length>2&&VI?(k?'La chica dirá su nombre.':'La chica saludará sin decir el nombre.'):''});
   const clock=()=>performance.now()/1000;
   G.faces.forEach(t=>R.initTexture(t));$('load').remove();$('stage').append(R.domElement);R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Ruleta de premios en 3D con una chica de Droguerías Los Andes');$('go').disabled=false;

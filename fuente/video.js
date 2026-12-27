@@ -2,7 +2,7 @@
 import {Output,Mp4OutputFormat,BufferTarget,CanvasSource,AudioBufferSource,canEncodeVideo} from 'mediabunny';
 import {registerAacEncoder} from '@mediabunny/aac-encoder';
 registerAacEncoder();
-const cfg=w=>({bitrate:w>800?9e6:5e6,latencyMode:'realtime',keyFrameInterval:2});
+const cfg=w=>({bitrate:w>800?1e7:7.5e6,latencyMode:'realtime',keyFrameInterval:2});
 self.VID={
   sirve:(width,height)=>canEncodeVideo('avc',{width,height,...cfg(width)}).catch(()=>false),
   async abrir(canvas){

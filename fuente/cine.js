@@ -48,13 +48,13 @@ export function chispas(S,punta){
 // Planos de cámara. Cada uno: desde, hasta, mira desde/hasta, lente, foco, desenfoque
 export function camaras(cam){
   const p=V(),m=V(),f=V(),A=(a,b,c,d,v,foco,ap,giro=0)=>({a:V(...a),b:V(...b),c:V(...c),d:V(...d),v,foco:V(...foco),ap,giro});
-  const cara=[-1,2.68,1.0],flecha=[1.3,3.62,.2],premio=[.7,1.6,1.7];
+  const cara=[-1,2.66,.98],flecha=[1.3,3.62,.2],premio=[.7,1.6,1.7];
   const L={idle:A([.25,3.1,12.6],[.25,3.1,12.6],[.05,3.0,0],[.05,3.0,0],33,[0,3,.5],.5),
     entra:A([3.4,.75,9.6],[1.3,2.3,9.4],[-.1,2.5,0],[0,3.05,0],38,[-.6,2.6,.8],.8,.05),
-    saluda:A([-.2,2.55,4.7],[-.55,2.66,3.75],[-.93,2.46,.8],[-.94,2.56,.8],27,cara,1.5),
-    agarra:A([1.35,1.35,4.4],[.85,1.6,3.7],[-.62,2.4,.4],[-.62,2.52,.35],40,[-.85,2.55,.7],1.1,-.07),
+    saluda:A([-.2,2.62,4.7],[-.62,2.68,3.75],[-.92,2.44,.8],[-.93,2.53,.8],21,cara,1.3),
+    agarra:A([1.35,1.35,4.4],[.85,1.6,3.7],[-.62,2.4,.4],[-.66,2.50,.35],36,[-.85,2.55,.7],1.1,-.07),
     filo:A([2.55,4.5,1.75],[2.25,3.0,1.55],[.35,3.75,0],[.45,3.55,0],46,flecha,1.5,.12),
-    emocion:A([.35,2.2,4.3],[-.05,2.45,3.55],[-.80,2.52,.6],[-.84,2.58,.7],29,cara,1.7,-.03),
+    emocion:A([.35,2.2,4.3],[-.05,2.45,3.55],[-.84,2.44,.6],[-.88,2.50,.7],23,cara,1.7,-.03),
     suspenso:A([.9,3.45,5.8],[1.3,3.62,3.7],[.62,3.62,0],[1.06,3.62,.1],30,flecha,1.7),
     golpe:A([.9,1.0,7.2],[.7,.9,8.4],[-.1,2.9,0],[-.1,2.7,0],42,[-.5,2.6,.6],.5,.04),
     regalo:A([2.5,.75,6.4],[1.75,1.25,5.6],[.75,1.15,1.5],[.66,1.32,1.6],35,premio,1.5,-.04),
@@ -69,6 +69,7 @@ export function camaras(cam){
     return{plano:k,u,foco:f.distanceTo(p),ap:s.ap,golpe:tw>0?Math.exp(-tw*9):0,zoom:(tr>0?.5*Math.exp(-tr*6):0)+(tw>0?.8*Math.exp(-tw*6):0)}}}
 
 // Lente y color
+export const ajuste={dof:true};
 export function lente(R,S,cam){
   const q=new T.Mesh(new T.PlaneGeometry(2,2)),E=new T.Scene,O=new T.OrthographicCamera(-1,1,1,-1,0,1);q.frustumCulled=false;E.add(q);
   const vs='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',sh=(fs,u)=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:'varying vec2 v;\n'+fs,uniforms:u,depthTest:false,depthWrite:false,toneMapped:false}),rt=(s=0)=>new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:s,depthBuffer:s>0,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
@@ -89,5 +90,5 @@ export function lente(R,S,cam){
   let W=0;const pasa=(m,o)=>{q.material=m;R.setRenderTarget(o);R.render(E,O)};
   const des=(a,b,w,h)=>{fg.uniforms.t.value=a.texture;fg.uniforms.d.value.set(1/w,0);pasa(fg,b);fg.uniforms.t.value=b.texture;fg.uniforms.d.value.set(0,1/h);pasa(fg,a)};
   return c=>{R.getDrawingBufferSize(px);const w=px.x,h=px.y,h2=[w>>1,h>>1];if(W!==w){W=w;base.setSize(w,h);m1.setSize(...h2);m2.setSize(...h2);b1.setSize(w>>2,h>>2);b2.setSize(w>>2,h>>2);c1.setSize(w>>4,h>>4);c2.setSize(w>>4,h>>4);ff.uniforms.px.value.set(1.6/(w>>1),1.6/(h>>1));f2.uniforms.p.value={x:1/w*2*(w/1080),y:1/h*2*(w/1080)}}
-    L.value.set(cam.near,cam.far,c.foco,c.ap*1.25);const dof=w>600;ff.uniforms.dof.value=dof?1:0;U.value=c.zoom;ff.uniforms.fl.value=c.golpe*.55;
+    L.value.set(cam.near,cam.far,c.foco,c.ap*1.25);const dof=w>600&&ajuste.dof;ff.uniforms.dof.value=dof?1:0;U.value=c.zoom;ff.uniforms.fl.value=c.golpe*.55;
     R.setRenderTarget(base);R.clear();R.render(S,cam);pasa(f1,m1);if(dof)pasa(f2,m2);fb.uniforms.t.value=m1.texture;pasa(fb,b1);des(b1,b2,w>>2,h>>2);fg.uniforms.t.value=b1.texture;fg.uniforms.d.value.set(1.5/(w>>4),0);pasa(fg,c2);fg.uniforms.t.value=c2.texture;fg.uniforms.d.value.set(0,1.5/(h>>4));pasa(fg,c1);des(c1,c2,w>>4,h>>4);pasa(ff,null)}}
