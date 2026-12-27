@@ -5,9 +5,12 @@ import base64,difflib,html,io,json,os,re,subprocess,sys,time,unicodedata,urllib.
 import numpy as np
 RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));VOZ=RAIZ+'/voz/';PRU=RAIZ+'/pruebas/'
 API=os.environ.get('GEMINI_URL','https://generativelanguage.googleapis.com/v1beta');CLAVE=os.environ.get('GEMINI_API_KEY','').strip()
-ESTILO='Joven colombiana de una droguería en Neiva, alegre, cálida y cercana. Acento colombiano natural. Pausa clara entre frase y frase.'
+ESTILO='Joven colombiana de una droguería en Neiva, alegre, cálida y cercana. Habla español de Colombia con acento colombiano natural, como en Neiva y Bogotá, con seseo y entonación colombiana; nunca acento de España ni de México. Pausa clara entre frase y frase.'
 FRASES={'hola':'¡Hola!','gracias':'¡Gracias por tu pedido! Vamos a girar la ruleta.','gira':'¡Gira, gira, gira! ¿Qué será?','felic':'¡Felicitaciones!','p-muestras':'¡Te ganaste unas muestras!','p-lapicero':'¡Te ganaste un lapicero!','p-obsequio':'¡Te ganaste un obsequio sorpresa!','p-termo':'¡Te ganaste un termo!','p-caramanola':'¡Te ganaste una caramañola!','p-mug':'¡Te ganaste un mug!','p-neceser':'¡Te ganaste un neceser!','p-paraguas':'¡Te ganaste un paraguas!','p-domicilio':'¡Tu domicilio te sale gratis!','p-mayor':'¡El premio mayor es tuyo!','fin':'¡Gracias por preferir Droguerías Los Andes!'}
 LOTE=48
+# Voces jóvenes de Google que no son colombianas de origen: se les pide el acento con ESTILO
+JOVENES=[('Leda','juvenil'),('Laomedeia','animada'),('Zephyr','brillante'),('Aoede','fresca')]
+NUM=['uno','dos','tres','cuatro','cinco']
 class SinCupo(Exception):pass
 def aviso(t):
     print(t,flush=True);p=os.environ.get('GITHUB_STEP_SUMMARY')
@@ -73,17 +76,18 @@ def muestras():
         except SystemExit as e:print('Filtro sin resultado:',f,e);continue
         for v in r.get('voices',[]):
             if v.get('region_code')=='CO' or 'colomb' in json.dumps(v).lower() or v.get('language_code','').lower()=='es-co':vis[v['id']]=v
-    if not vis:raise SystemExit('Google no mostró voces de mujer colombianas con esta clave. Búscalas en AI Studio y usa su nombre en "voz".')
     print(len(vis),'voces colombianas de mujer:',*vis)
-    L=sorted(vis.values(),key=lambda v:(not re.search('young|youth|joven|cheer|energ|friend|assistant|promo|advert',json.dumps(v).lower()),v.get('pitch')=='low'))[:5];os.makedirs(PRU,exist_ok=True);hechas=[]
+    L=sorted(vis.values(),key=lambda v:(not re.search('young|youth|joven|cheer|energ|friend|assistant|promo|advert',json.dumps(v).lower()),v.get('pitch')=='low'))[:5]
+    L=(L+[{'id':n,'accent':'Acento colombiano pedido','description':'Voz '+d} for n,d in JOVENES])[:5];os.makedirs(PRU,exist_ok=True);hechas=[];todo=[]
     for v in L:
-        try:x,sr=hablar('¡Hola, Paola! ¡Gracias por tu pedido! Vamos a girar la ruleta. ¡Felicitaciones! ¡Te ganaste un termo!',v['id'],'gemini-3.8-flash-lite-tts')
+        try:x,sr=hablar(f'Voz {NUM[len(hechas)]}. ¡Hola, Paola! ¡Gracias por tu pedido! Vamos a girar la ruleta. ¡Felicitaciones! ¡Te ganaste un termo!',v['id'],'gemini-3.8-flash-lite-tts')
         except SinCupo:
             aviso('Se acabó el cupo de hoy para muestras.');break
-        hechas.append({'id':v['id'],'acento':v.get('accent',''),'detalle':v.get('description','')});open(f'{PRU}{len(hechas)}.mp3','wb').write(mp3(x,sr))
+        hechas.append({'id':v['id'],'acento':v.get('accent',''),'detalle':v.get('description','')});open(f'{PRU}{len(hechas)}.mp3','wb').write(mp3(x,sr));todo+=[x*min(.9/max(np.abs(x).max(),1e-4),4),np.zeros(int(sr*.9),np.float32)]
     if not hechas:raise SystemExit('No se pudo crear ninguna muestra hoy. Intenta mañana.')
+    open(PRU+'todas.mp3','wb').write(mp3(np.concatenate(todo),sr))
     json.dump(hechas,open(PRU+'voces.json','w'),ensure_ascii=False,indent=1);t=int(time.time())
-    open(PRU+'index.html','w').write('<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Escoge la voz</title><style>body{margin:0;padding:20px;background:#0a3cad;color:#fff;font:18px/1.4 system-ui}div{background:#06256f;border-radius:16px;padding:16px;margin:14px 0}audio{width:100%;margin-top:10px}</style><h1>Escoge la voz</h1>'+''.join(f'<div><b>Voz {i+1}</b> {html.escape(v["acento"])}<audio controls preload="none" src="{i+1}.mp3?{t}"></audio></div>' for i,v in enumerate(hechas)))
+    open(PRU+'index.html','w').write('<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Escoge la voz</title><style>body{margin:0;padding:20px;background:#0a3cad;color:#fff;font:18px/1.4 system-ui}div{background:#06256f;border-radius:16px;padding:16px;margin:14px 0}audio{width:100%;margin-top:10px}</style><h1>Escoge la voz</h1><div><b>Todas seguidas</b><audio controls src="todas.mp3?'+str(t)+'"></audio></div>'+''.join(f'<div><b>Voz {i+1}</b> {html.escape(v["acento"].replace("Colombia Spanish","Colombiana de origen"))}<audio controls preload="none" src="{i+1}.mp3?{t}"></audio></div>' for i,v in enumerate(hechas)))
     aviso(f'Listo: {len(hechas)} muestras. Escúchalas en la dirección de la app agregando /pruebas/ al final.')
 def poner(cual):
     if re.fullmatch(r'\d',cual):
