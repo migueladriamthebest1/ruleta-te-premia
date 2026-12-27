@@ -42,7 +42,7 @@ async function boot(){
   const hi=!LOW,W=hi?1080:720,H=W*16/9;
   const R=new T.WebGLRenderer({antialias:false,powerPreference:LOW?'default':'high-performance'});R.setPixelRatio(1);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=LOW?T.PCFShadowMap:T.PCFSoftShadowMap;R.autoClear=false;
   const S=new T.Scene,cam=new T.PerspectiveCamera(30,9/16,.5,60);
-  const sun=new T.DirectionalLight(0xffe2bd,3.0);sun.position.set(-3.5,8.5,8);sun.target.position.set(0,2,0);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);Object.assign(sun.shadow.camera,{left:-4,right:4,top:5,bottom:-4,near:2,far:20});sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;sun.shadow.radius=5;S.add(sun,sun.target,new T.HemisphereLight(0xcfe0ff,0x7a5a48,.32));
+  const sun=new T.DirectionalLight(0xfff0dc,2.7);sun.position.set(-3.5,8.5,8);sun.target.position.set(0,2,0);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);Object.assign(sun.shadow.camera,{left:-4,right:4,top:5,bottom:-4,near:2,far:20});sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;sun.shadow.radius=5;S.add(sun,sun.target,new T.HemisphereLight(0xf2f7ff,0xb9a89c,.42));
   const tienda=drogueria(S,R),plano=camaras(cam),filma=lente(R,S,cam);
   // contraluces: separan a la chica y la ruleta del fondo
   for(const[c,k,x,y,z]of[[0x7cc4ff,2.6,5,6,-5],[0xffb066,2.2,-6,4.5,-4]]){const l=new T.DirectionalLight(c,k);l.position.set(x,y,z);S.add(l)}
@@ -86,7 +86,7 @@ async function boot(){
   const salta=chispas(S,V(WC.x+RR*.86,WC.y,.3));
 
   // ---------- Chica, regalo y premios ----------
-  const G=makeGirl(tex);G.g.position.set(-1.02,.01,.72);G.g.scale.setScalar(1.12);S.add(G.g);
+  const G=await makeGirl(tex);G.g.position.set(-1.0,.01,.74);G.g.scale.setScalar(1.13);S.add(G.g);
   const BX=V(.98,0,1.45),bx=new T.Group,lid=new T.Group;bx.position.copy(BX);S.add(bx);mesh(new T.CylinderGeometry(.5,.54,.16,64),mat(0xffffff,{roughness:.2}),0,.09,0,bx);mesh(new T.CylinderGeometry(.505,.505,.04,64),mat(C.sol),0,.15,0,bx);const gb=new T.Group;gb.position.y=.5;bx.add(gb);gift(gb,.72,lid);gb.add(lid);
   const PZ=makePrizes(tex),hold=new T.Group;S.add(hold);for(const k in PZ)hold.add(PZ[k]);
   const ray=new T.Mesh(new T.PlaneGeometry(3,3),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.3,map:tx(cv(512,512,g=>{g.translate(256,256);for(let i=0;i<14;i++){g.rotate(TAU/14);const l=g.createLinearGradient(0,0,0,-250);l.addColorStop(0,'rgba(255,214,40,1)');l.addColorStop(.5,'rgba(255,220,70,.75)');l.addColorStop(1,'rgba(255,230,120,0)');g.fillStyle=l;g.beginPath();g.moveTo(0,0);g.lineTo(-34,-250);g.lineTo(34,-250);g.fill()}const c=g.createRadialGradient(0,0,0,0,0,150);c.addColorStop(0,'rgba(255,255,255,1)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;g.fillRect(-256,-256,512,512)}))}));ray.visible=false;S.add(ray);
@@ -109,7 +109,7 @@ async function boot(){
 
   // ---------- Estado y fotograma ----------
   let busy=false,run=null,base=.35,lastS=-1,kick=0,tick=()=>{};
-  const pose=(a,b,k)=>a.clone().lerp(b,cl(k,0,1)),hL=V(-.4,.12,.12),hR=V(.4,.12,.12),pL=V(-1,-.2,-.5),pR=V(1,-.2,-.5),v1=V(),v2=V(),look=V();
+  const pose=(a,b,k)=>a.clone().lerp(b,cl(k,0,1)),hL=V(-.255,.10,.075),pL=V(-1,-.1,-.75),pR=V(1,-.35,-.45),mira=V(),v1=V(),v2=V(),look=V();
   const speaking=t=>SEG.some(s=>t>=s.at&&t<s.at+s.d),mouth=t=>{const s=SEG.find(s=>t>=s.at&&t<s.at+s.d);if(!s)return 0;const x=(t-s.at)*50,i=Math.floor(x);return mix(s.env[i]||0,s.env[i+1]||0,x-i)};
   function frame(now){
     const t=run?now-run.t0:-1,on=!!run,wt=on?t-TW:-1;
@@ -126,15 +126,18 @@ async function boot(){
     G.g.rotation.y=on?mix(mix(.12,.42,reach),.38,rel)*(1-w)+.22*w:.14+.04*Math.sin(now*.9);
     G.torso.rotation.set(0,0,on?(-.1*reach*(1-rel)-.12*sm(t,T0,T0+.4)*(1-rel))*(1-w):.022*Math.sin(now*1.7));G.torso.scale.y=1+.008*Math.sin(now*2.4);
     G.g.updateMatrixWorld(true);
-    const gA=238*Math.PI/180+Math.min(ang-(on?run.a0:0),.6);v1.set(WC.x+Math.cos(gA)*(RR+.02),WC.y+Math.sin(gA)*(RR-.02),.2);G.torso.worldToLocal(v1);
-    const wave=V(.5+.1*Math.sin(now*6.5),.98,.24),ch=.03*Math.sin(now*9)*ex,clR=V(.07,.52+ch,.36),clL=V(-.07,.52+ch,.36);
+    const gA=238*Math.PI/180+Math.min(ang-(on?run.a0:0),.36);v1.set(WC.x+Math.cos(gA)*(RR+.10)-.02,WC.y+Math.sin(gA)*(RR+.10)-.04,.27);G.torso.worldToLocal(v1);
+    const wave=V(.40+.055*Math.sin(now*6.5),.985,.17),ch=.02*Math.sin(now*9)*ex,clR=V(.062,.50+ch,.235),clL=V(-.062,.485+ch,.225);
     let r=on?wave:wave,l=hL;
     if(on){r=pose(wave,v1,reach);r=pose(r,clR,rel);l=pose(hL,clL,rel)}
-    if(wt>0){const p=sm(wt,2.0,2.5),up=.06*Math.sin(now*11);r=pose(r,pose(V(.42,1.28+up,.1),V(.74,.62,.36),p),w);l=pose(l,pose(V(-.42,1.28-up,.1),hL,p),w)}
-    G.R(r,pR);G.L(l,pL);
-    const idleT=on?0:.1*Math.sin(now*.8);G.head.rotation.set(on?mix(0,-.2,reach)*(1-w):0,on?mix(0,mix(.12,.3,rel),reach)*(1-w)+.12*w*sm(wt,2,2.6):idleT,-.05+(wt>0?.07*Math.sin(now*5.2):.035*Math.sin(now*1.3)));
+    if(wt>0){const p=sm(wt,2.0,2.5),up=.06*Math.sin(now*11);r=pose(r,pose(V(.36,1.20+up,.08),V(.62,.60,.34),p),w);l=pose(l,pose(V(-.36,1.20-up,.08),hL,p),w)}
+    G.R(r,pR,-1.5*(on?(1-reach)*(1-w):1),reach*(1-rel)*(1-w)*.5);G.L(l,pL);
+    const idleT=on?0:.1*Math.sin(now*.8);G.head.rotation.set(on?mix(0,-.13,reach)*(1-w):0,on?mix(0,mix(.12,.3,rel),reach)*(1-w)+.12*w*sm(wt,2,2.6):idleT,-.05+(wt>0?.07*Math.sin(now*5.2):.035*Math.sin(now*1.3)));
     G.tail.rotation.set(0,.12*Math.sin(now*2.1),.1*Math.sin(now*2.1+1)+(hop?-hop*1.3:0)+ex*.09*Math.sin(now*14));
-    const lv=on?mouth(t):0;G.head.rotation.x+=.045*lv*Math.sin(now*9);G.head.position.y=.96+.008*lv;const talk=on&&speaking(t),eyes=wt>0&&wt<3.2?2:(now%3.4<.12&&!(on&&(Math.abs(t-T0)<1||t>TW-1.2)))?1:0;G.face(eyes,talk?(lv<.12?1:lv<.38?2:3)*(lv>.03?1:0):eyes===2?4:0);
+    const lv=on?mouth(t):0;G.head.rotation.x+=.05*lv*Math.sin(now*9);
+    {const p=now%3.4,quieto=on&&(Math.abs(t-T0)<1||t>TW-1.2)&&wt<3.2,pes=quieto?0:Math.exp(-(((p-.09)/.052)**2)),fel=wt>0?sm(wt,0,.25)*(1-sm(wt,2.9,3.4)):0,sor=on&&wt<0?sm(t,T0+4.2,T0+5):0; // ojos y boca
+    mira.copy(cam.position);if(on&&wt<0)mira.lerp(v2.set(WC.x+.9,WC.y+.1,.2),reach*(t<T0+1.7||t>T0+3.4?1:.0));else if(wt>.5&&wt<1.9)mira.lerp(hold.position,.8);mira.x+=.05*Math.sin(now*.9);
+    const o=.5+.5*Math.sin(now*7.3+Math.sin(now*3.1)*2);G.gesto(Math.max(pes,.03,.30*fel),Math.min(1,Math.pow(lv,.75)*.72+fel*.38*(1-lv)),mix(mix(.62,.35,sor),1,fel)*(1-.35*lv*o),lv*o*.65,mira)}
     // premio
     const open=wt>0?back((wt-.25)/.5):0;lid.position.set(.62*open,wt>0?Math.sin(cl((wt-.25)/.7,0,1)*Math.PI)*.75-.52*sm(wt,.55,.95):0,-.35*open);lid.rotation.z=-1.9*sm(wt,.25,.95);
     if(!on||wt<=0){lid.rotation.z=0}gb.rotation.z=on&&u>.55&&wt<0?.035*Math.sin(now*38)*u:0;gb.scale.y=1+(on&&wt<0?.02*Math.sin(now*12)*u:0);

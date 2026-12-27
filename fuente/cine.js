@@ -13,28 +13,28 @@ export function relieve(n,f,k,rx,ry){const h=new Float32Array(n*n);for(let y=0;y
 export function drogueria(S,R,logo){
   const G=new T.Group;S.add(G);const add=(g,m,x,y,z,ry=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;G.add(o);return o};
   // piso de baldosa pulida y paredes
-  const pt=new T.CanvasTexture(lienzo(512,512,g=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=196+az()*22;g.fillStyle=`rgb(${v-14},${v-4},${v+8})`;g.fillRect(i*128,j*128,128,128)}g.strokeStyle='rgba(60,80,120,.55)';g.lineWidth=3;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(i*128,0);g.lineTo(i*128,512);g.moveTo(0,i*128);g.lineTo(512,i*128);g.stroke()}}));pt.wrapS=pt.wrapT=T.RepeatWrapping;pt.repeat.set(5,5);pt.colorSpace=T.SRGBColorSpace;pt.anisotropy=8;
-  const piso=add(new T.PlaneGeometry(30,30),std(0x8f8a92,{map:pt,roughness:.16,metalness:.1}),0,-.4,0);piso.rotation.x=-Math.PI/2;piso.receiveShadow=true;
-  add(new T.PlaneGeometry(26,14),std(0x3a2417,{roughness:.8}),0,5,-8.2);add(new T.PlaneGeometry(30,14),std(0x2c2430,{roughness:.8}),-9,5,2,Math.PI/2);add(new T.PlaneGeometry(30,14),std(0x2c2430,{roughness:.8}),9,5,2,-Math.PI/2);
-  const te=add(new T.PlaneGeometry(26,30),std(0x141420,{roughness:.9}),0,9.6,0);te.rotation.x=Math.PI/2;
+  const pt=new T.CanvasTexture(lienzo(512,512,g=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=228+az()*12;g.fillStyle=`rgb(${v-4},${v},${v+6})`;g.fillRect(i*128,j*128,128,128)}g.strokeStyle='rgba(120,140,170,.45)';g.lineWidth=3;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(i*128,0);g.lineTo(i*128,512);g.moveTo(0,i*128);g.lineTo(512,i*128);g.stroke()}}));pt.wrapS=pt.wrapT=T.RepeatWrapping;pt.repeat.set(5,5);pt.colorSpace=T.SRGBColorSpace;pt.anisotropy=8;
+  const piso=add(new T.PlaneGeometry(30,30),std(0xdfe5ee,{map:pt,roughness:.16,metalness:.1}),0,-.4,0);piso.rotation.x=-Math.PI/2;piso.receiveShadow=true;
+  add(new T.PlaneGeometry(26,14),std(0xe6edf5,{roughness:.7}),0,5,-8.2);add(new T.PlaneGeometry(30,14),std(0xdfe7f1,{roughness:.7}),-9,5,2,Math.PI/2);add(new T.PlaneGeometry(30,14),std(0xdfe7f1,{roughness:.7}),9,5,2,-Math.PI/2);
+  const te=add(new T.PlaneGeometry(26,30),std(0xd9e2ee,{roughness:.9}),0,9.6,0);te.rotation.x=Math.PI/2;
   // estantes con tira de luz
-  const blanco=std(0x9a6a42,{roughness:.45}),tira=luz(0xffb45e,2.6),filas=[],est=(x,z,ry,an)=>{const g=new T.Group;g.position.set(x,-.4,z);g.rotation.y=ry;G.add(g);const b=(w,h,d,m,X,Y,Z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(X,Y,Z);g.add(o)};b(an,7.4,.08,std(0x7a4a28,{roughness:.55}),0,3.7,-.42);for(const s of[-1,1])b(.1,7.4,.9,blanco,s*an/2,3.7,0);
+  const blanco=std(0xf7f9fc,{roughness:.22}),tira=luz(0xffffff,2.1),filas=[],est=(x,z,ry,an)=>{const g=new T.Group;g.position.set(x,-.4,z);g.rotation.y=ry;G.add(g);const b=(w,h,d,m,X,Y,Z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(X,Y,Z);g.add(o)};b(an,7.4,.08,std(0xd3deeb,{roughness:.5}),0,3.7,-.42);for(const s of[-1,1])b(.1,7.4,.9,blanco,s*an/2,3.7,0);
     for(let i=0;i<7;i++){const y=.25+i*1.05;b(an,.07,.9,blanco,0,y,0);b(an-.2,.03,.03,tira,0,y+.98,.38);filas.push([g,y+.035,an])}};
   for(const x of[-5.7,-1.9,1.9,5.7])est(x,-7.4,0,3.6);for(const s of[-1,1])for(const z of[-4.2,-.4,3.4])est(s*8.1,z,-s*Math.PI/2,3.6);
   const caja=new T.CanvasTexture(lienzo(128,128,g=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='rgba(255,255,255,1)';g.fillRect(0,0,128,128);g.fillStyle='rgba(20,40,90,.8)';g.fillRect(14,24,74,12);g.fillStyle='rgba(20,40,90,.35)';for(let i=0;i<4;i++)g.fillRect(14,46+i*11,60-i*9,5);g.fillStyle='rgba(20,40,90,.55)';g.fillRect(0,104,128,24)}));caja.colorSpace=T.SRGBColorSpace;
-  const pal=[0xe9e4da,0xf1ede6,0x3f7fc8,0x4aa6b8,0xd9743c,0xe0b04a,0x7fae86,0xb8434f,0xd6cfc4,0x35549a,0xf4efe6].map(c=>new T.Color(c)),M=new T.Object3D,ib=[],ic=[];G.updateMatrixWorld(true);
+  const pal=[0xf3f5f8,0xf7f8fa,0xeef3f9,0x4f93dc,0x62b9d6,0xf09a62,0xf2cf6a,0x8fcf9f,0xe5788a,0xffffff,0x3f6cc0,0xf5f7fa].map(c=>new T.Color(c)),M=new T.Object3D,ib=[],ic=[];G.updateMatrixWorld(true);
   for(const[g,y,an]of filas){let x=-an/2+.15;while(x<an/2-.3){const w=.16+az()*.2,h=.3+az()*.5,c=pal[Math.floor(az()*pal.length)],rep=1+Math.floor(az()*4),cil=az()<.3;for(let r=0;r<rep&&x<an/2-.25;r++){M.position.set(x+w/2,y+h/2,.12+az()*.05);M.rotation.set(0,(az()-.5)*.12,0);M.scale.set(w*.94,h,cil?w*.94:.32);M.updateMatrix();(cil?ic:ib).push([g.matrixWorld.clone().multiply(M.matrix),c]);x+=w+.012}x+=.03+az()*.05}}
   for(const[L,geo]of[[ib,new T.BoxGeometry(1,1,1)],[ic,new T.CylinderGeometry(.5,.5,1,14)]]){const im=new T.InstancedMesh(geo,std(0xffffff,{map:caja,roughness:.38}),L.length);L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);im.setColorAt(i,c)});im.frustumCulled=false;G.add(im)}
   // cruz luminosa y lámparas (al desenfocarse se vuelven círculos de luz)
-  for(const[w,h]of[[.34,1.1],[1.1,.34]])add(new T.BoxGeometry(w,h,.12),luz(0x59d9ff,3.4),-4.4,7.9,-6.6);
-  const bola=new T.SphereGeometry(.085,12,10),foco=luz(0xffc873,14);for(let i=0;i<26;i++){const x=-7+i*.56;add(bola,foco,x,7.55+.32*Math.cos(i*.9),-4.6-.5*Math.sin(i*.7))}
-  for(const x of[-5,0,5])for(const z of[-4,1])add(new T.BoxGeometry(2.2,.05,.5),luz(0xeaf3ff,5),x,9.5,z);
+  for(const[w,h]of[[.34,1.1],[1.1,.34]])add(new T.BoxGeometry(w,h,.12),luz(0x2fb6ff,2.6),-4.4,7.9,-6.6);
+  const bola=new T.SphereGeometry(.085,12,10),foco=luz(0xfff0d8,7);for(let i=0;i<26;i++){const x=-7+i*.56;add(bola,foco,x,7.55+.32*Math.cos(i*.9),-4.6-.5*Math.sin(i*.7))}
+  for(const x of[-5,0,5])for(const z of[-4,1])add(new T.BoxGeometry(2.2,.05,.5),luz(0xffffff,4),x,9.5,z);
   // reflejos: la propia tienda más paneles de estudio que solo ven los metales
   const P=[];for(const[w,h,x,y,z,c,k]of[[3,7,-7,5,7,0xfff1dc,9],[2,7,7.5,5,6,0xcfe4ff,8],[7,2,0,9,5,0xffffff,8],[1.2,8,3,4,9,0xffffff,5]]){const o=add(new T.PlaneGeometry(w,h),luz(c,k),x,y,z);o.material.side=T.DoubleSide;o.lookAt(0,3,0);P.push(o)}
-  const am=new T.HemisphereLight(0xffffff,0x9fc8ff,1.6);S.add(am);const pm=new T.PMREMGenerator(R);S.position.set(0,-3,0);S.updateMatrixWorld(true);S.environment=pm.fromScene(S,.015,.1,60).texture;S.position.set(0,0,0);S.updateMatrixWorld(true);S.remove(am);P.forEach(o=>G.remove(o));S.environmentIntensity=.62;
+  const am=new T.HemisphereLight(0xffffff,0xdfe9f5,1.5);S.add(am);const pm=new T.PMREMGenerator(R);S.position.set(0,-3,0);S.updateMatrixWorld(true);S.environment=pm.fromScene(S,.015,.1,60).texture;S.position.set(0,0,0);S.updateMatrixWorld(true);S.remove(am);P.forEach(o=>G.remove(o));S.environmentIntensity=.55;
   // haces de luz y polvo en el aire
   const ht=new T.CanvasTexture(lienzo(64,256,g=>{const a=g.createLinearGradient(0,0,0,256);a.addColorStop(0,'rgba(255,255,255,.9)');a.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=a;g.fillRect(0,0,64,256);g.globalCompositeOperation='destination-in';const b=g.createLinearGradient(0,0,64,0);b.addColorStop(0,'rgba(0,0,0,0)');b.addColorStop(.5,'#000');b.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=b;g.fillRect(0,0,64,256)})),haces=[];
-  for(const[x,z,r,w]of[[-3.2,-2.6,.3,2.6],[2.9,-3,-.26,3],[.2,-3.6,.04,3.6]]){const o=add(new T.PlaneGeometry(w,10.5),new T.MeshBasicMaterial({map:ht,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:new T.Color(0xffe2b0).multiplyScalar(.34)}),x,4.6,z);o.rotation.z=r;haces.push(o)}
+  for(const[x,z,r,w]of[[-3.2,-2.6,.3,2.6],[2.9,-3,-.26,3],[.2,-3.6,.04,3.6]]){const o=add(new T.PlaneGeometry(w,10.5),new T.MeshBasicMaterial({map:ht,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:new T.Color(0xffffff).multiplyScalar(.12)}),x,4.6,z);o.rotation.z=r;haces.push(o)}
   const n=LOW?90:150,pp=new Float32Array(n*3);for(let i=0;i<n;i++){pp[i*3]=(az()-.5)*8;pp[i*3+1]=az()*6.5;pp[i*3+2]=az()*8-2}const pg=new T.BufferGeometry;pg.setAttribute('position',new T.BufferAttribute(pp,3));const pt2=new T.CanvasTexture(lienzo(32,32,g=>{const a=g.createRadialGradient(16,16,0,16,16,16);a.addColorStop(0,'#fff');a.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=a;g.fillRect(0,0,32,32)})),polvo=new T.Points(pg,new T.PointsMaterial({map:pt2,size:.035,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:new T.Color(0xffe6bd).multiplyScalar(1.5)}));polvo.frustumCulled=false;S.add(polvo);
   return{mover(now){polvo.position.set(.25*Math.sin(now*.21),.2*Math.sin(now*.17),.2*Math.cos(now*.13));polvo.rotation.y=.05*Math.sin(now*.1);haces.forEach((h,i)=>h.material.opacity=.75+.25*Math.sin(now*.5+i*2))}}}
 
@@ -48,13 +48,13 @@ export function chispas(S,punta){
 // Planos de cámara. Cada uno: desde, hasta, mira desde/hasta, lente, foco, desenfoque
 export function camaras(cam){
   const p=V(),m=V(),f=V(),A=(a,b,c,d,v,foco,ap,giro=0)=>({a:V(...a),b:V(...b),c:V(...c),d:V(...d),v,foco:V(...foco),ap,giro});
-  const cara=[-1,2.55,1.15],flecha=[1.3,3.62,.2],premio=[.7,1.6,1.7];
+  const cara=[-1,2.68,1.0],flecha=[1.3,3.62,.2],premio=[.7,1.6,1.7];
   const L={idle:A([.25,3.1,12.6],[.25,3.1,12.6],[.05,3.0,0],[.05,3.0,0],33,[0,3,.5],.5),
     entra:A([3.4,.75,9.6],[1.3,2.3,9.4],[-.1,2.5,0],[0,3.05,0],38,[-.6,2.6,.8],.8,.05),
-    saluda:A([-.1,2.35,5.5],[-.38,2.48,4.75],[-.92,2.3,.9],[-.92,2.36,.9],30,cara,1.5),
-    agarra:A([1.75,1.0,4.7],[1.25,1.25,4.0],[-.5,2.35,.4],[-.5,2.5,.35],42,[-.75,2.3,.4],1.1,-.07),
+    saluda:A([-.2,2.55,4.7],[-.55,2.66,3.75],[-.93,2.46,.8],[-.94,2.56,.8],27,cara,1.5),
+    agarra:A([1.35,1.35,4.4],[.85,1.6,3.7],[-.62,2.4,.4],[-.62,2.52,.35],40,[-.85,2.55,.7],1.1,-.07),
     filo:A([2.55,4.5,1.75],[2.25,3.0,1.55],[.35,3.75,0],[.45,3.55,0],46,flecha,1.5,.12),
-    emocion:A([.75,1.75,4.9],[.3,2.05,4.25],[-.72,2.6,.5],[-.78,2.62,.6],33,cara,1.7,-.03),
+    emocion:A([.35,2.2,4.3],[-.05,2.45,3.55],[-.80,2.52,.6],[-.84,2.58,.7],29,cara,1.7,-.03),
     suspenso:A([.9,3.45,5.8],[1.3,3.62,3.7],[.62,3.62,0],[1.06,3.62,.1],30,flecha,1.7),
     golpe:A([.9,1.0,7.2],[.7,.9,8.4],[-.1,2.9,0],[-.1,2.7,0],42,[-.5,2.6,.6],.5,.04),
     regalo:A([2.5,.75,6.4],[1.75,1.25,5.6],[.75,1.15,1.5],[.66,1.32,1.6],35,premio,1.5,-.04),
@@ -84,7 +84,7 @@ export function lente(R,S,cam){
     vec3 toma(vec2 p){vec3 a=min(texture2D(t,p).rgb,vec3(20.));if(dof>0.){vec4 s=texture2D(m,p)*.36+(texture2D(m,p+px)+texture2D(m,p-px)+texture2D(m,p+vec2(px.x,-px.y))+texture2D(m,p-vec2(px.x,-px.y)))*.16;a=mix(a,s.rgb,smoothstep(.03,.16,s.a));}return a;}
     void main(){vec2 q=v-.5;float r=dot(q,q);vec3 a;if(zo>.01){a=vec3(0.);for(int i=0;i<8;i++)a+=toma(v-q*zo*.13*float(i)/7.);a/=8.;}else{a=toma(v);vec2 k=q*r*.006;a.r=mix(a.r,toma(v+k).r,.8);a.b=mix(a.b,toma(v-k).b,.8);}
       a+=texture2D(b,v).rgb*.42+texture2D(c,v).rgb*.5;a*=.93;a*=1.-r*1.15;a+=fl*vec3(1.,.92,.75);
-      a=neutro(a);float l=dot(a,vec3(.2126,.7152,.0722));a=mix(a,a*a*(3.-2.*a),.55);a+=mix(vec3(-.006,.002,.022),vec3(.018,.006,-.014),smoothstep(.1,.8,l));a=mix(vec3(l),a,1.06);a=clamp(a,0.,1.);
+      a=neutro(a);float l=dot(a,vec3(.2126,.7152,.0722));a=mix(a,a*a*(3.-2.*a),.55);a+=mix(vec3(-.004,.002,.014),vec3(.012,.005,-.008),smoothstep(.1,.8,l));a=mix(vec3(l),a,1.06);a=clamp(a,0.,1.);
       a=mix(a*12.92,1.055*pow(a,vec3(1./2.4))-.055,step(.0031308,a));gl_FragColor=vec4(a,1.);}`,{t:{value:base.texture},m:{value:m2.texture},b:{value:b1.texture},c:{value:c1.texture},z,L,zo:U,fl:{value:0},dof:{value:1},px:{value:new T.Vector2}});
   let W=0;const pasa=(m,o)=>{q.material=m;R.setRenderTarget(o);R.render(E,O)};
   const des=(a,b,w,h)=>{fg.uniforms.t.value=a.texture;fg.uniforms.d.value.set(1/w,0);pasa(fg,b);fg.uniforms.t.value=b.texture;fg.uniforms.d.value.set(0,1/h);pasa(fg,a)};
