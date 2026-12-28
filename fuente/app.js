@@ -1,7 +1,7 @@
 import * as T from './lib/three.module.min.js';
 import {C,LOW,mat,mesh,box,makePrizes,gift} from './prizes.js';
 import {makeGirl} from './girl.js';
-import {drogueria,chispas,camaras,lente,ajuste,VARIA} from './cine.js';
+import {drogueria,cargaTienda,chispas,camaras,lente,ajuste,VARIA} from './cine.js';
 const $=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z),cl=T.MathUtils.clamp,mix=T.MathUtils.lerp,sm=(t,a,b)=>T.MathUtils.smoothstep(t,a,b),TAU=Math.PI*2;
 const back=u=>{u=cl(u,0,1);const c=1.9;return 1+(c+1)*(u-1)**3+c*(u-1)**2};
 
@@ -42,21 +42,21 @@ async function boot(){
   const white=cv(img.width,img.height,g=>{g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,9999,9999)});
   const foto=f=>new Promise((ok,no)=>new T.TextureLoader().load('tex/'+f,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=T.RepeatWrapping;ok(t)},0,()=>no(Error('textura '+f)))),[alc1,alc2]=await Promise.all(['alcancia.jpg','alcancia2.jpg'].map(foto));
   const tex={alc1,alc2,color:tx(cv(img.width,img.height,g=>g.drawImage(img,0,0))),white:tx(white),mark:tx(cv(550,390,g=>g.drawImage(img,0,0,550,390,0,0,550,390)))};
-  const hi=!LOW,W=hi?1080:720,H=W*16/9;
+  const DT=await cargaTienda();const hi=!LOW,W=hi?1080:720,H=W*16/9;
   const R=new T.WebGLRenderer({antialias:false,powerPreference:LOW?'default':'high-performance'});R.setPixelRatio(1);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=LOW?T.PCFShadowMap:T.PCFSoftShadowMap;R.autoClear=false;
   const S=new T.Scene,cam=new T.PerspectiveCamera(30,9/16,.5,60);
-  const sun=new T.DirectionalLight(0xfff0dc,2.7);sun.position.set(-3.5,8.5,8);sun.target.position.set(0,2,0);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);Object.assign(sun.shadow.camera,{left:-4,right:4,top:5,bottom:-4,near:2,far:20});sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;sun.shadow.radius=5;S.add(sun,sun.target,new T.HemisphereLight(0xf2f7ff,0xb9a89c,.42));
-  const tienda=drogueria(S,R),plano=camaras(cam),filma=lente(R,S,cam);
+  const sun=new T.DirectionalLight(0xfffaf3,2.35);sun.position.set(-3.2,7.5,8);sun.target.position.set(0,2,0);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);Object.assign(sun.shadow.camera,{left:-4,right:4,top:5,bottom:-4,near:2,far:20});sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;sun.shadow.radius=5;S.add(sun,sun.target,new T.HemisphereLight(0xf4f8ff,0xc9c6c4,.55));
+  const tienda=drogueria(S,R,DT),plano=camaras(cam),filma=lente(R,S,cam);
   // contraluces: separan a la chica y la ruleta del fondo
-  for(const[c,k,x,y,z]of[[0x7cc4ff,2.6,5,6,-5],[0xffb066,2.2,-6,4.5,-4]]){const l=new T.DirectionalLight(c,k);l.position.set(x,y,z);S.add(l)}
+  for(const[c,k,x,y,z]of[[0xdcecff,1.5,4.5,6,-4.5],[0xfff0df,1.3,-5.5,5,-4]]){const l=new T.DirectionalLight(c,k);l.position.set(x,y,z);S.add(l)}
 
   // Tarima
-  const pod=new T.Group;S.add(pod);const cyl=(r1,r2,h,m,y)=>mesh(new T.CylinderGeometry(r1,r2,h,96),m,0,y,.45,pod);cyl(2.05,2.1,.2,mat(C.azul),-.1);cyl(2.2,2.25,.2,mat(0xffffff,{roughness:.25}),-.3);cyl(2.115,2.115,.045,mat(C.sol),-.195);cyl(1.95,1.95,.02,mat(0x1c62e0,{roughness:.22,clearcoat:.8}),.002);
+  const pod=new T.Group;S.add(pod);const cyl=(r1,r2,h,m,y)=>mesh(new T.CylinderGeometry(r1,r2,h,96),m,0,y,.45,pod);cyl(1.98,2.0,.12,mat(C.azul),-.06);cyl(2.12,2.14,.12,mat(0xffffff,{roughness:.25}),-.18);cyl(2.03,2.03,.03,mat(C.sol),-.115);cyl(1.90,1.90,.02,mat(0x1c62e0,{roughness:.22,clearcoat:.8}),.002);
 
   // ---------- Ruleta ----------
-  const RR=1.62,WC=V(.06,3.62,0),stand=new T.Group;S.add(stand);
+  const KR=.71,WC=V(.42,2.45,0),RG=1.62*KR,RT=new T.Group;RT.scale.setScalar(KR);RT.position.set(.42-.06*KR,2.45-3.62*KR,0);S.add(RT);const RW=RG,RR=1.62,WL=V(.06,3.62,0),stand=new T.Group;RT.add(stand);
   {const sh=new T.Shape;sh.moveTo(-.62,0);sh.lineTo(.62,0);sh.lineTo(.3,3.6);sh.lineTo(-.3,3.6);const m=mesh(new T.ExtrudeGeometry(sh,{depth:.3,bevelSize:.05,bevelThickness:.05,bevelSegments:5}),mat(0x0a2f86,{roughness:.3,metalness:.55,clearcoat:.8}),.06,.1,-.62,stand);mesh(box(1.7,.26,.9,.12),mat(C.azul,{clearcoat:.8}),.06,.12,-.45,stand)}
-  const wheel=new T.Group;wheel.position.copy(WC);S.add(wheel);
+  const wheel=new T.Group;wheel.position.copy(WL);RT.add(wheel);
   const q=LOW?1536:2048,h=q/2,r0=h*.985; // la cara pintada: centro a borde lima
   const faceC=cv(q,q,g=>{g.translate(h,h);
     const rim=h*.985,inn=h*.842;let k=g.createRadialGradient(0,0,inn,0,0,rim);k.addColorStop(0,'#9ed60a');k.addColorStop(.12,'#6fae12');k.addColorStop(.5,'#8ccb16');k.addColorStop(.9,'#a9e01c');k.addColorStop(1,'#d2f53a');g.fillStyle=k;g.beginPath();g.arc(0,0,rim,0,TAU);g.fill();
@@ -82,15 +82,15 @@ async function boot(){
   for(const s of SL){const a=s[0]*Math.PI/180;const p=mesh(new T.CylinderGeometry(.022,.022,.09,14),mat(0xe8edf5,{metalness:1,roughness:.2}),Math.sin(a)*RR*.852,Math.cos(a)*RR*.852,.15,wheel);p.rotation.x=Math.PI/2}
   mesh(new T.CylinderGeometry(.45,.47,.12,72),lb,0,0,.14,wheel).rotation.x=Math.PI/2;
   const hub=tx(cv(768,768,g=>{g.fillStyle='#fff';g.fillRect(0,0,768,768);g.strokeStyle='#0b2f94';g.lineWidth=9;g.beginPath();g.arc(384,384,366,0,TAU);g.stroke();g.drawImage(img,84,262,600,600*img.height/img.width)}));
-  mesh(new T.CylinderGeometry(.395,.41,.05,72),mat(0xffffff,{roughness:.25}),0,0,.215,wheel).rotation.x=Math.PI/2;const hubF=new T.Mesh(new T.CircleGeometry(.393,72),mat(0xe4e6ec,{map:hub,roughness:.3,clearcoat:.6}));hubF.position.copy(WC).z=.242;S.add(hubF);
+  mesh(new T.CylinderGeometry(.395,.41,.05,72),mat(0xffffff,{roughness:.25}),0,0,.215,wheel).rotation.x=Math.PI/2;const hubF=new T.Mesh(new T.CircleGeometry(.393,72),mat(0xe4e6ec,{map:hub,roughness:.3,clearcoat:.6}));hubF.position.copy(WL).z=.242;RT.add(hubF);
   // Flecha
-  const ptr=new T.Group;ptr.position.set(WC.x+RR+.17,WC.y,.27);S.add(ptr);{const s=new T.Shape;s.moveTo(-.47,0);s.lineTo(-.2,.085);s.lineTo(.13,.085);s.lineTo(.13,-.085);s.lineTo(-.2,-.085);mesh(new T.ExtrudeGeometry(s,{depth:.05,bevelSize:.02,bevelThickness:.02,bevelSegments:4}),mat(0x1184f5,{roughness:.2,clearcoat:1}),0,0,-.02,ptr);const p=mesh(new T.CylinderGeometry(.045,.045,.5,20),mat(C.noche),.07,0,-.18,ptr);p.rotation.x=Math.PI/2;const b=mesh(box(.12,.12,.2,.03),mat(C.azul),.07,0,-.42,ptr);mesh(box(1.7,.12,.12,.04),mat(C.azul),-.75,0,-.5,ptr)}
+  const ptr=new T.Group;ptr.position.set(WL.x+RR+.17,WL.y,.27);RT.add(ptr);{const s=new T.Shape;s.moveTo(-.47,0);s.lineTo(-.2,.085);s.lineTo(.13,.085);s.lineTo(.13,-.085);s.lineTo(-.2,-.085);mesh(new T.ExtrudeGeometry(s,{depth:.05,bevelSize:.02,bevelThickness:.02,bevelSegments:4}),mat(0x1184f5,{roughness:.2,clearcoat:1}),0,0,-.02,ptr);const p=mesh(new T.CylinderGeometry(.045,.045,.5,20),mat(C.noche),.07,0,-.18,ptr);p.rotation.x=Math.PI/2;const b=mesh(box(.12,.12,.2,.03),mat(C.azul),.07,0,-.42,ptr);mesh(box(1.7,.12,.12,.04),mat(C.azul),-.75,0,-.5,ptr)}
 
-  const salta=chispas(S,V(WC.x+RR*.86,WC.y,.3));
+  const salta=chispas(S,V(WC.x+RW*.86,WC.y,.22));
 
   // ---------- Chica, regalo y premios ----------
-  const G=await makeGirl(tex);G.g.position.set(-1.0,.01,.74);G.g.scale.setScalar(1.13);S.add(G.g);
-  const BX=V(.98,0,1.45),bx=new T.Group,lid=new T.Group;bx.position.copy(BX);S.add(bx);mesh(new T.CylinderGeometry(.5,.54,.16,64),mat(0xffffff,{roughness:.2}),0,.09,0,bx);mesh(new T.CylinderGeometry(.505,.505,.04,64),mat(C.sol),0,.15,0,bx);const gb=new T.Group;gb.position.y=.5;bx.add(gb);gift(gb,.72,lid);gb.add(lid);
+  const G=await makeGirl(tex);G.g.position.set(-1.2,.01,.58);G.g.scale.setScalar(1.13);S.add(G.g);
+  const BX=V(.95,0,1.32),bx=new T.Group,lid=new T.Group;bx.position.copy(BX);S.add(bx);mesh(new T.CylinderGeometry(.5,.54,.16,64),mat(0xffffff,{roughness:.2}),0,.09,0,bx);mesh(new T.CylinderGeometry(.505,.505,.04,64),mat(C.sol),0,.15,0,bx);const gb=new T.Group;gb.position.y=.5;bx.add(gb);gift(gb,.72,lid);gb.add(lid);
   const PZ=makePrizes(tex),hold=new T.Group;S.add(hold);for(const k in PZ)hold.add(PZ[k]);
   const ray=new T.Mesh(new T.PlaneGeometry(3,3),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.3,map:tx(cv(512,512,g=>{g.translate(256,256);for(let i=0;i<14;i++){g.rotate(TAU/14);const l=g.createLinearGradient(0,0,0,-250);l.addColorStop(0,'rgba(255,214,40,1)');l.addColorStop(.5,'rgba(255,220,70,.75)');l.addColorStop(1,'rgba(255,230,120,0)');g.fillStyle=l;g.beginPath();g.moveTo(0,0);g.lineTo(-34,-250);g.lineTo(34,-250);g.fill()}const c=g.createRadialGradient(0,0,0,0,0,150);c.addColorStop(0,'rgba(255,255,255,1)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;g.fillRect(-256,-256,512,512)}))}));ray.visible=false;S.add(ray);
 
@@ -116,22 +116,39 @@ async function boot(){
   // ---------- Gestos ----------
   // Un gesto = [mano derecha xyz, mano izquierda xyz, palma derecha xyz, palma izquierda xyz, dedos d/i, apertura d/i, salto, ladeo, giro del torso, cabeza xyz]
   const ges=(r,l,pr,pl,c=[.07,.30],a=[.55,.35],k=[0,0,0,0,0,0])=>[...r,...l,...pr,...pl,...c,...a,...k],mez=(A,B,k)=>{for(let i=0;i<22;i++)A[i]+=(B[i]-A[i])*k},S_=Math.sin,LADO=[-.375,.135,.10],FR=[-.1,.05,1],FL=[.1,.05,1],MU=[1,0,-.15];
-  const PRESENTA=ges([.62,.60,.34],LADO,[-.2,1,.35],MU,[.12,.30],[.55,.35]),TIRA=ges([.4,.8,.3],LADO,[-.3,-.35,-1],MU,[.75,.30],[.15,.35]),PECHO=n=>ges([.13,.60+.006*S_(n*2),.36],LADO,[0,0,-1],MU,[.10,.30],[.35,.35],[0,0,0,.05+.03*S_(n*2.2),0,.03]);
-  const SALUDO=[n=>ges([.47+.05*S_(n*6.5),1.10,.22],LADO,FR,MU), // una mano
-    n=>ges([.47+.05*S_(n*7),1.08,.22],[-.47+.05*S_(n*7),1.08,.22],FR,FL,[.07,.07],[.55,.55],[.012*Math.abs(S_(n*7)),.02*S_(n*3.5),0,0,0,0]), // las dos manos
-    (n,t)=>{const b=ges([.06,.985,.37],LADO,[0,.1,-1],MU,[.12,.30],[.15,.35],[0,0,0,.05,0,0]);mez(b,ges([.34,.96,.62],LADO,[-.1,.95,.35],MU,[.05,.30],[.3,.35],[0,-.03,0,-.05,0,.05]),sm(t,.55,.95));mez(b,PECHO(n),sm(t,1.35,1.9));return b}, // manda un beso y se lleva la mano al pecho
+  const PRESENTA=ges([.62,.60,.34],LADO,[-.2,1,.35],MU,[.12,.30],[.55,.35]),TIRA=ges([.50,.30,.44],LADO,[.80,-.45,-.45],MU,[.80,.30],[.15,.35]),PECHO=n=>ges([.13,.60+.006*S_(n*2),.36],LADO,[0,0,-1],MU,[.10,.30],[.35,.35],[0,0,0,.05+.03*S_(n*2.2),0,.03]);
+  const SALUDO=[n=>ges([.47+.05*S_(n*6.5),.93,.30],LADO,FR,MU), // una mano
+    n=>ges([.47+.05*S_(n*7),.91,.30],[-.47+.05*S_(n*7),.91,.30],FR,FL,[.07,.07],[.55,.55],[.012*Math.abs(S_(n*7)),.02*S_(n*3.5),0,0,0,0]), // las dos manos
+    (n,t)=>{const b=ges([.09,.76,.42],LADO,[-.15,.1,-1],MU,[.12,.30],[.15,.35],[0,0,0,.05,0,0]);mez(b,ges([.30,.76,.62],LADO,[-.1,.95,.35],MU,[.05,.30],[.3,.35],[0,-.03,0,-.05,0,.05]),sm(t,.55,.95));mez(b,PECHO(n),sm(t,1.35,1.9));return b}, // manda un beso y se lleva la mano al pecho
     PECHO,
-    n=>ges([.50,.47+.02*S_(n*2.4),.42],[-.50,.47+.02*S_(n*2.4+.6),.42],[-.25,1,.35],[.25,1,.35],[.12,.12],[.4,.4],[0,.015*S_(n*2),0,0,0,0])]; // brazos abiertos
+    n=>ges([.50,.47+.02*S_(n*2.4),.42],[-.50,.47+.02*S_(n*2.4+.6),.42],[-.25,1,.35],[.25,1,.35],[.12,.12],[.4,.4],[0,.015*S_(n*2),0,0,0,0]), // brazos abiertos
+    (n,t)=>{const b=PECHO(n);mez(b,ges([.27,.60+.01*S_(n*3),.56],LADO,[-.15,1,.25],MU,[.10,.30],[.45,.35],[0,0,0,.06,0,0]),sm(t,.9,1.5));return b}, // la mano va del pecho hacia el cliente
+    n=>ges([.46+.05*S_(n*6.5),.91,.30],CAD,FR,CP,[.07,.45],[.55,.3],[0,.03,0,0,0,.03]), // saluda con la otra mano en la cintura
+    n=>ges([.375,.135,.10],[-.46-.05*S_(n*6.5),.91,.30],[-1,0,-.15],FL,[.30,.07],[.35,.55],[0,-.02,0,0,0,-.03]), // con la otra mano
+    (n,t)=>{const b=ges([.20,.62,.40],LADO,[-.2,.4,-1],MU);mez(b,ges([.64,.72+.015*S_(n*2),.30],LADO,[-.2,1,.35],MU,[.10,.30],[.5,.35],[0,-.03,.10,0,.10,0]),sm(t,.35,1.0));mez(b,ges([.47+.05*S_(n*6.5),.91,.30],LADO,FR,MU),sm(t,1.9,2.4));return b}, // muestra la ruleta y saluda
+    (n,t)=>{const b=ges([.09,.62,.36],[-.09,.60,.36],[0,0,-1],[0,0,-1],[.1,.1],[.3,.3],[0,0,0,.08,0,0]);mez(b,ges([.52,.52+.02*S_(n*2.4),.40],[-.52,.52+.02*S_(n*2.4+.6),.40],[-.25,1,.35],[.25,1,.35],[.12,.12],[.45,.45]),sm(t,.8,1.5));return b}]; // del corazón a los brazos abiertos
+  const CAD=[-.335,.24,.13],CP=[.75,-.15,-.6],CADr=[.335,.24,.13],CPr=[-.75,-.15,-.6];
   const ESPERA=[(n,e)=>{const c=.02*S_(n*9)*e;return ges([.105,.60+c,.36],[-.105,.585+c,.35],[-1,.25,.1],[1,.25,.1],[.17,.18],[.15,.35],[e*.03*Math.abs(S_(n*7)),0,0,0,0,0])}, // manos juntas
     (n,e)=>{const c=.012*S_(n*13)*e;return ges([.10,.70+c,.33],[-.10,.69+c,.33],[-1,.1,-.3],[1,.1,-.3],[.95,.95],[.05,.05],[e*.035*Math.abs(S_(n*8)),.02*S_(n*4),0,.04,0,0])}, // puños apretados de nervios
     (n,e)=>{const d=.075+.085*Math.abs(S_(n*8.5));return ges([d,.60,.38],[-d,.60,.38],[-1,.15,.05],[1,.15,.05],[.06,.06],[.2,.2],[e*.025*Math.abs(S_(n*8.5)),.025*S_(n*4.2),0,0,0,0])}, // aplaude
-    (n,e)=>{const c=S_(n*6);return ges([.33+.03*c,.52+.11*c,.36],[-.33+.03*c,.52-.11*c,.36],[-1,0,-.1],[1,0,-.1],[.8,.8],[.1,.1],[e*.03*Math.abs(c),.075*c,.10*c,0,0,-.05*c])}]; // baila
+    (n,e)=>{const c=S_(n*6);return ges([.33+.03*c,.52+.11*c,.36],[-.33+.03*c,.52-.11*c,.36],[-1,0,-.1],[1,0,-.1],[.8,.8],[.1,.1],[e*.03*Math.abs(c),.075*c,.10*c,0,0,-.05*c])}, // baila
+    (n,e)=>{const c=.015*S_(n*7)*e;return ges([.034,.72+c,.36],[-.034,.72+c,.36],[-1,.05,0],[1,.05,0],[.05,.05],[.05,.05],[e*.02*Math.abs(S_(n*7)),.015*S_(n*3),0,.05,0,0])}, // palmas juntas, pidiendo suerte
+    (n,e)=>ges([.12,.80+.008*S_(n*5),.34],CAD,[-.5,.35,-.8],CP,[.62,.45],[.15,.3],[0,.02*S_(n*3),0,.03,0,.05]), // mano en el mentón
+    (n,e)=>{const c=S_(n*7.5);return ges([.31,.62+.09*c*(.4+.6*e),.36],CAD,[-1,0,-.1],CP,[.95,.45],[.05,.3],[e*.025*Math.abs(c),-.02*c,.04*c,0,0,0])}, // anima con el puño
+    (n,e)=>{const c=S_(n*4.6);return ges(CADr,CAD,CPr,CP,[.45,.45],[.3,.3],[e*.015*Math.abs(c),.05*c,.05*c,0,0,-.04*c])}, // manos en la cintura
+    (n,e)=>{const c=.01*S_(n*9)*e;return ges([.105,.69+c,.38],[-.105,.68+c,.38],[-.35,.2,-1],[.35,.2,-1],[.16,.16],[.15,.15],[e*.03*Math.abs(S_(n*8)),.02*S_(n*4),0,.05,0,0])}, // manos cerca de la boca, emocionada
+    (n,e)=>{const c=S_(n*7);return ges([.42,.72+.07*c,.34],[-.42,.72-.07*c,.34],[-.15,.1,1],[.15,.1,1],[.08,.08],[.75,.75],[e*.02*Math.abs(c),.05*c,.05*c,0,0,-.04*c])}]; // manos abiertas que bailan
   const brinco=(w,h=.26)=>Math.abs(S_(cl(w,0,2.8)/.7*Math.PI))*h;
   const FESTEJO=[(n,w)=>{const u=.06*S_(n*11);return ges([.36,1.20+u,.08],[-.36,1.20-u,.08],[-.1,.05,1],[.15,.1,1],[.07,.18],[.55,.35],[brinco(w),0,0,0,0,0])}, // salta con los brazos arriba
     (n,w)=>ges([.24,1.24,.10],[-.46,.46,.24],[-.1,.05,1],[.3,1,.2],[.07,.1],[.55,.4],[.05*Math.abs(S_(n*6)),0,0,-.05,0,0]), // da una vuelta
     (n,w)=>{const c=Math.abs(S_(n*7.5));return ges([.33,.92+.26*c,.24],[-.27,.52-.05*c,.34],[-.9,0,.4],[1,0,0],[.97,.97],[.05,.05],[.10*c,-.03,.10,0,0,0])}, // puño al aire
     (n,w)=>{const d=.07+.12*Math.abs(S_(n*9));return ges([d,.80,.40],[-d,.80,.40],[-1,.15,.05],[1,.15,.05],[.06,.06],[.2,.2],[brinco(w,.13),0,0,-.04,0,0])}, // aplaude saltando
-    (n,w)=>{const c=S_(n*7);return ges([.36+.11*c,1.16,.12],[-.36+.11*c,1.16,.12],[-.1,.05,1],[.1,.05,1],[.1,.1],[.5,.5],[.05*Math.abs(c),.11*c,0,0,0,-.08*c])}]; // baila con los brazos arriba
+    (n,w)=>{const c=S_(n*7);return ges([.36+.11*c,1.16,.12],[-.36+.11*c,1.16,.12],[-.1,.05,1],[.1,.05,1],[.1,.1],[.5,.5],[.05*Math.abs(c),.11*c,0,0,0,-.08*c])}, // baila con los brazos arriba
+    (n,w)=>{const c=S_(n*10);return ges([.52,.98+.05*c,.26],[-.52,.98-.05*c,.26],[-.1,.1,1],[.1,.1,1],[.06,.06],[.85,.85],[brinco(w,.12),.03*S_(n*5),0,-.05,0,0])}, // manos abiertas a los lados
+    (n,w)=>{const c=.5+.5*S_(n*7.5);return ges([.29,.58+.42*c,.34],[-.29,.58+.42*c,.34],[-1,0,.1],[1,0,.1],[.96,.96],[.05,.05],[.10*c,0,0,.06*(1-c),0,0])}, // los dos puños: ¡sí!
+    (n,w)=>{const c=Math.pow(Math.abs(S_(n*3.4)),.7);return ges([.055+.42*c,.72+.16*c,.40-.08*c],[-.055-.42*c,.72+.16*c,.40-.08*c],[-1,.2,.3],[1,.2,.3],[.07,.07],[.3,.3],[.05*c,0,0,-.04,0,0])}, // aplauso grande con brazos abiertos
+    (n,w)=>ges([.40+.05*S_(n*9),1.18,.14],CAD,[-.1,.05,1],CP,[.07,.45],[.55,.3],[brinco(w,.2),-.03,.08*S_(n*4),0,0,.04]), // salta con un brazo arriba
+    (n,w)=>{const b=ges([.105,.70,.39],[-.105,.69,.39],[-.35,.2,-1],[.35,.2,-1],[.14,.14],[.2,.2],[0,0,0,.05,0,0]),u=.05*S_(n*10);mez(b,ges([.40,1.16+u,.12],[-.40,1.16-u,.12],[-.1,.05,1],[.1,.05,1],[.07,.07],[.6,.6],[brinco(Math.max(0,w-.7),.22),0,0,-.04,0,0]),sm(w,.6,.95));return b}]; // sorpresa y brazos arriba
   // ---------- Variedad ----------
   let ULT={};try{ULT=JSON.parse(localStorage.getItem('ruleta-ultima'))||{}}catch{}
   const varia=()=>{const o={};for(const k in VARIA){const n=VARIA[k];let i=Math.floor(rnd()*n);if(i===ULT[k])i=(i+1+Math.floor(rnd()*(n-1)))%n;o[k]=i}ULT=o;try{localStorage.setItem('ruleta-ultima',JSON.stringify(o))}catch{}return o};
@@ -147,7 +164,7 @@ async function boot(){
     if(!Z.length)return K;if(tr.length>1&&Z.length>=tr.length){ // corta en los silencios más largos
       const h=Z.slice(1).map((z,i)=>[z[0]-Z[i][1],i+1]).sort((x,y)=>y[0]-x[0]).slice(0,tr.length-1).map(x=>x[1]).sort((x,y)=>x-y);let q=0;tr.forEach((l,i)=>{const f=h[i]??Z.length;reparte(l,Z.slice(q,f));q=f})}else reparte(tr.flat(),Z);return K}
   // Forma de los labios por sonido: [aa, ee, ih, oh, ou, aprieta, mandíbula]
-  const LB={a:[.74,.10,0,0,0,0,.10],e:[.12,.95,.05,0,0,0,.05],i:[0,.12,.95,0,0,0,0],o:[0,0,0,1.2,.35,0,.05],u:[0,0,0,.15,1.3,0,0],m:[0,0,0,0,0,.85,0],f:[0,0,.22,0,0,.45,.0],t:[.05,.18,.38,0,0,0,.05],s:[0,.10,.62,0,0,0,0],c:[0,.05,.22,.10,.42,0,.02],k:[.26,.16,.08,0,0,0,.08]};
+  const LB={a:[.60,.16,0,0,0,0,.06],e:[.12,.95,.05,0,0,0,.05],i:[0,.12,.95,0,0,0,0],o:[0,0,0,1.2,.35,0,.05],u:[0,0,0,.15,1.3,0,0],m:[0,0,0,0,0,.85,0],f:[0,0,.22,0,0,.45,.0],t:[.05,.18,.38,0,0,0,.05],s:[0,.10,.62,0,0,0,0],c:[0,.05,.22,.10,.42,0,.02],k:[.26,.16,.08,0,0,0,.08]};
   const bk=[0,0,0,0,0],F3=[0,0,0,0,0,0,0];function forma(t){F3.fill(0);const s=SEG.find(s=>t>=s.at-.08&&t<s.at+s.d+.10);if(!s||!s.K)return F3;const x=(t-s.at+.015)*100,R_=5.5;let W=0,ci=0;
     for(const[q,a,b]of s.K){if(b<x-R_||a>x+R_)continue;const f=u=>{u=cl(u/R_,-1,1);return .5+.5*(u+Math.sin(Math.PI*u)/Math.PI)},w=f(b-x)-f(a-x),L=LB[q];W+=w;for(let i=0;i<7;i++)F3[i]+=w*L[i];if(q==='m'||q==='f'){const c=(a+b)/2,h=Math.max(1.2,(b-a)/2-1.6);ci=Math.max(ci,(q==='m'?1:.75)*cl(1-(Math.abs(x-c)-h)/2.4,0,1))}}
     const E=s.env,j=Math.max(0,Math.floor(x/2)),so=Math.max(E[j]||0,E[j-1]||0,E[j+1]||0),v=.80+.30*Math.min(1,so*1.3);for(let i=0;i<7;i++)if(i!==5)F3[i]*=v*(1-ci);F3[5]=Math.max(F3[5],ci*.8);return F3}
@@ -170,15 +187,16 @@ async function boot(){
     G.g.rotation.y=(on?mix(mix(.12,.42,reach),pl==='emocion'&&va.emocion?-.12:.38,rel)*(1-w)+.22*w:.14+.04*Math.sin(now*.9))+vuelta;
     G.torso.rotation.set(0,po[18],po[17]+(on?(-.1*reach*(1-rel)-.12*sm(t,T0,T0+.4)*(1-rel))*(1-w):.022*Math.sin(now*1.7)));G.torso.scale.y=1+.008*Math.sin(now*2.4);
     G.g.updateMatrixWorld(true);
-    const gA=238*Math.PI/180+Math.min(ang-(on?run.a0:0),.36);v1.set(WC.x+Math.cos(gA)*(RR+.10)-.02,WC.y+Math.sin(gA)*(RR+.10)-.04,.27);G.torso.worldToLocal(v1);
-    const ag=reach*(1-rel)*(1-w),r=V(po[0],po[1],po[2]).lerp(v1,ag),l=V(po[3],po[4],po[5]);
+    const gA=158*Math.PI/180+Math.min(ang-(on?run.a0:0),.40);v1.set(WC.x+Math.cos(gA)*(RW+.05),WC.y+Math.sin(gA)*(RW+.05),.21);G.torso.worldToLocal(v1);
+    const ag=reach*(1-(on?sm(t,T0+.08,T0+.40):0))*(1-w),r=V(po[0],po[1],po[2]).lerp(v1,ag),l=V(po[3],po[4],po[5]);
+    {const f=(q,s)=>{const u=sm(q.y,.18,.55);return V(s*mix(.35,.50,u),mix(-.1,-1,u),mix(-1,-.34,u))};pR.copy(f(r,1)).lerp(V(.15,-1,.85),ag);pL.copy(f(l,-1))}
     pal.set(po[6],po[7],po[8]);G.R(r,pR,pal,po[12],po[14]);pal.set(po[9],po[10],po[11]);G.L(l,pL,pal,po[13],po[15]);
     const idleT=on?0:.1*Math.sin(now*.8);G.head.rotation.set(po[19]+(on?mix(0,-.13,reach)*(1-w):0),po[20]+(on?mix(0,mix(.12,.3,rel),reach)*(1-w)+.12*fi:idleT),-.05+po[21]+(wt>0?.07*Math.sin(now*5.2):.035*Math.sin(now*1.3)));
     G.tail.rotation.set(0,.12*Math.sin(now*2.1),.1*Math.sin(now*2.1+1)+(hop?-hop*1.3:0)+ex*.09*Math.sin(now*14));
-    const lv=on?mouth(t):0;G.head.rotation.x+=.05*lv*Math.sin(now*9);
+    const lv=on?mouth(t):0;G.head.rotation.x+=.05*lv*Math.sin(now*9)+.13;
     {const p=now%3.4,quieto=on&&(Math.abs(t-T0)<1||t>TW-1.2)&&wt<3.2,pes=quieto?0:Math.exp(-(((p-.09)/.052)**2)),fel=wt>0?sm(wt,0,.25)*(1-sm(wt,2.9,3.4)):0,sor=on&&wt<0?sm(t,T0+4.2,T0+5):0; // ojos y boca
-    mira.copy(cam.position);if(on&&wt<0)mira.lerp(v2.set(WC.x+.9,WC.y+.1,.2),reach*(t<T0+1.7||t>T0+3.4?1:.0));else if(wt>.5&&wt<1.9)mira.lerp(hold.position,.8);mira.x+=.05*Math.sin(now*.9);
-    const f=on?forma(t):F3,h=on?cl(SEG.reduce((m,q)=>Math.max(m,Math.min((t-q.at+.10)/.10,(q.at+q.d+.16-t)/.16)),0),0,1):0;for(let i=0;i<5;i++)bk[i]=h*f[i];bk[0]+=(1-h)*fel*.34;bk[1]+=(1-h)*.38*(1-fel*.5);const re=h?Math.min(1,f[3]+f[4]):0;G.gesto(Math.max(pes,.03,.16*fel),bk,mix(mix(mix(1.0,.7,sor),1.25,fel),mix(.20,.42,fel)*(1-.9*re)*(1-.5*f[5]),h),mira,.38+.40*fel+.35*sor+(h?.22*lv:0),h?f[5]:0,h?f[6]:0)}
+    mira.copy(cam.position);if(on&&wt<0)mira.lerp(v2.set(WC.x+.9,WC.y+.1,.2),reach*(t<T0+1.7||t>T0+3.4?1:.0));else if(wt>.5&&wt<1.9)mira.lerp(hold.position,.35);mira.x+=.05*Math.sin(now*.9);
+    const f=on?forma(t):F3,h=on?cl(SEG.reduce((m,q)=>Math.max(m,Math.min((t-q.at+.10)/.10,(q.at+q.d+.16-t)/.16)),0),0,1):0;for(let i=0;i<5;i++)bk[i]=h*f[i];bk[0]+=(1-h)*fel*.26;bk[1]+=(1-h)*(.16+.50*fel);const re=h?Math.min(1,f[3]+f[4]):0;G.gesto(Math.max(pes,.03,.16*fel),bk,mix(mix(mix(.88,.72,sor),.92,fel),mix(.60,.85,fel)*(1-.9*re)*(1-.5*f[5]),h),mira,.48+.40*fel+.35*sor+(h?.22*lv:0),h?f[5]:0,h?f[6]:0)}
     // premio
     const open=wt>0?back((wt-.25)/.5):0;lid.position.set(.62*open,wt>0?Math.sin(cl((wt-.25)/.7,0,1)*Math.PI)*.75-.52*sm(wt,.55,.95):0,-.35*open);lid.rotation.z=-1.9*sm(wt,.25,.95);
     if(!on||wt<=0){lid.rotation.z=0}gb.rotation.z=on&&u>.55&&wt<0?.035*Math.sin(now*38)*u:0;gb.scale.y=1+(on&&wt<0?.02*Math.sin(now*12)*u:0);
@@ -191,7 +209,8 @@ async function boot(){
     const ti=!on?1:pl==='entra'?1-sm(t,1.15,1.42):0;top.o.visible=ti>.01;top.o.scale.setScalar(Math.max(.001,.93*ti));top.o.position.y=766;
     const si=on?back((t-1.5)/.4)*(1-sm(t,T0-1.15,T0-.98)):0;say.o.visible=si>.01;say.o.scale.setScalar(Math.max(.01,si));
     const wi=wt>0?back((wt-.95)/.45):0;win.o.visible=wi>.01;win.o.scale.setScalar(Math.max(.01,wi)*(1+.012*Math.sin(now*5)));
-    filma(toma);R.setRenderTarget(null);R.clearDepth();R.render(HS,HC)}
+    if(self.__cam){const c=self.__cam;cam.position.set(...c[0]);cam.up.set(0,1,0);cam.fov=c[2];cam.lookAt(...c[1]);cam.updateProjectionMatrix();toma.foco=cam.position.distanceTo(V(...c[1]));toma.ap=c[3]||.3;toma.zoom=toma.golpe=0;top.o.visible=say.o.visible=win.o.visible=false}
+    if(self.__seco)return;filma(toma);R.setRenderTarget(null);R.clearDepth();R.render(HS,HC)}
 
   // ---------- Sonido ----------
   let ac,out,mus,vox,recD;
@@ -232,7 +251,7 @@ async function boot(){
   let rec=null;
   // ---------- Video ----------
   // Se arma durante el giro (video.js), así queda listo apenas termina. Sin ese soporte, se usa record().
-  let guardando=false,hq=false,cinta=null,ultimo=-1;const TAM=[720,1280];let cal='completa';const usa=c=>{cal=c;ajuste.dof=c==='completa';G.ligero(c!=='completa')}; // siempre 720x1280, que WhatsApp no vuelve a achicar; si el equipo va corto se quitan efectos, nunca tamaño
+  let guardando=false,hq=false,cinta=null,ultimo=-1;const TAM=[720,1280];let cal='completa';const usa=c=>{cal=c;ajuste.dof=c==='completa';G.ligero(c!=='completa');tienda.ligero(c!=='completa')}; // siempre 720x1280, que WhatsApp no vuelve a achicar; si el equipo va corto se quitan efectos, nunca tamaño
  
   const listoHQ=(async()=>{if(!self.VideoEncoder||!self.OfflineAudioContext)return;
     await new Promise((ok,no)=>{const e=document.createElement('script');e.src='video.js';e.onload=ok;e.onerror=no;document.head.append(e)});
@@ -266,7 +285,7 @@ async function boot(){
   $('nom').addEventListener('input',()=>{const v=$('nom').value,k=nameKey(v);if(k)pack(VI[k+'1'][0]);$('voz').textContent=nk(v).length>2&&VI?(k?'La chica dirá su nombre.':'La chica saludará sin decir el nombre.'):''});
   const clock=()=>performance.now()/1000;
   G.faces.forEach(t=>R.initTexture(t));$('load').remove();$('stage').append(R.domElement);R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Ruleta de premios en 3D con una chica de Droguerías Los Andes');$('go').disabled=false;
-  if(self.__test){self.__api={medir:(w,h)=>R.setSize(w,h,false),score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,slice,pick,T0,DUR,TW,END};return}
+  if(self.__test){self.__api={G,medir:(w,h)=>R.setSize(w,h,false),score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,slice,pick,T0,DUR,TW,END};return}
   R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();self.falla?.('memoria')});
   // si el celular va lento, baja sombras y luego tamaño
   let ft0=0,fn=0,lvl=0;const pace=n=>{if(run&&!run.done||lvl>1){fn=0;return}if(!fn){ft0=n}if(++fn>35){const f=(fn-1)/(n-ft0);fn=0;if(f<24){lvl++;sun.castShadow=false;lvl=2}else if(f>27)lvl=2}};
