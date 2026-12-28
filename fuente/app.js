@@ -20,8 +20,15 @@ const ITEMS={
   domicilio:{n:'Domicilio gratis',m:'el domicilio gratis',k:'dom'},
   mayor:{n:'Premio mayor',m:'el premio mayor',k:'may'}};
 const KIND={inst:'Premio instantáneo',esp:'Premio especial',dom:'¡Te sale gratis!',may:'¡El más grande!'};
-// Casillas en grados, en sentido del reloj desde arriba. El tamaño de la casilla es su probabilidad.
-const SL=[[3,23,'dom'],[23,41,'may'],[41,57,'dom'],[57,94,'inst'],[94,137,'esp'],[137,183,'inst'],[183,227,'esp'],[227,274,'inst'],[274,317,'esp'],[317,363,'inst']];
+// Probabilidades (en %) según el valor del pedido. Cada nivel debe sumar 100. «orden» es cómo se reparten las casillas:
+// el tamaño de cada casilla es exactamente su probabilidad, así lo que ve el cliente es lo real.
+const NIVELES=[
+  {desde:0,     p:{inst:90,dom:8, esp:2,  may:0},  orden:'dom inst inst inst inst dom inst inst esp inst inst'},
+  {desde:30000, p:{inst:82,dom:10,esp:7.5,may:.5}, orden:'dom inst inst esp inst inst dom inst inst may inst'},
+  {desde:60000, p:{inst:73,dom:12,esp:14, may:1},  orden:'dom inst inst esp inst dom inst inst esp inst may'},
+  {desde:100000,p:{inst:62,dom:12,esp:24, may:2},  orden:'may inst esp inst dom inst esp inst dom inst esp'}];
+const casillas=n=>{const o=n.orden.split(' ');let a=3;return o.map(k=>{const w=n.p[k]*3.6/o.filter(x=>x===k).length,s=[a,a+w,k];a+=w;return s})};
+let nivel=1,SL=casillas(NIVELES[nivel]);
 const slice=a=>{a=((a%360)+360)%360;return SL.findIndex(s=>(a>=s[0]&&a<s[1])||(a+360>=s[0]&&a+360<s[1]))};
 
 // ---------- Tiempos de la animación (segundos) ----------
@@ -58,19 +65,22 @@ async function boot(){
   {const sh=new T.Shape;sh.moveTo(-.62,0);sh.lineTo(.62,0);sh.lineTo(.3,3.6);sh.lineTo(-.3,3.6);const m=mesh(new T.ExtrudeGeometry(sh,{depth:.3,bevelSize:.05,bevelThickness:.05,bevelSegments:5}),mat(0x0a2f86,{roughness:.3,metalness:.55,clearcoat:.8}),.06,.1,-.62,stand);mesh(box(1.7,.26,.9,.12),mat(C.azul,{clearcoat:.8}),.06,.12,-.45,stand)}
   const wheel=new T.Group;wheel.position.copy(WL);RT.add(wheel);
   const q=LOW?1536:2048,h=q/2,r0=h*.985; // la cara pintada: centro a borde lima
-  const faceC=cv(q,q,g=>{g.translate(h,h);
+  const pinta=g=>{g.setTransform(1,0,0,1,h,h);
     const rim=h*.985,inn=h*.842;let k=g.createRadialGradient(0,0,inn,0,0,rim);k.addColorStop(0,'#9ed60a');k.addColorStop(.12,'#6fae12');k.addColorStop(.5,'#8ccb16');k.addColorStop(.9,'#a9e01c');k.addColorStop(1,'#d2f53a');g.fillStyle=k;g.beginPath();g.arc(0,0,rim,0,TAU);g.fill();
     for(let i=0;i<4;i++){g.save();g.rotate(i*Math.PI/2);g.fillStyle='#cdf02c';g.beginPath();g.moveTo(0,-h*.955);g.lineTo(-62,-inn+8);g.lineTo(62,-inn+8);g.fill();g.restore()}
     g.font=`${h*.082}px Anton`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
     const word='PIDE · GIRA · GANA',ws=[...word].map(c=>g.measureText(c).width+3),tot=ws.reduce((a,b)=>a+b),rad=h*.913;
     for(let n=0;n<4;n++){let a=(45+n*90)*Math.PI/180-tot/rad/2;[...word].forEach((c,i)=>{a+=ws[i]/rad/2;g.save();g.rotate(a);g.translate(0,-rad);g.lineWidth=15;g.strokeStyle='#fff';g.strokeText(c,0,0);g.restore();a+=ws[i]/rad/2});a=(45+n*90)*Math.PI/180-tot/rad/2;[...word].forEach((c,i)=>{a+=ws[i]/rad/2;g.save();g.rotate(a);g.translate(0,-rad);g.fillStyle='#241a9c';g.fillText(c,0,0);g.restore();a+=ws[i]/rad/2})}
     g.fillStyle='#fff';g.beginPath();g.arc(0,0,inn,0,TAU);g.fill();const ri=inn-16;
-    for(const[a,b,t]of SL){const blue=t==='dom'||t==='esp',A=(a-90)*Math.PI/180,B=(b-90)*Math.PI/180,p=g.createRadialGradient(0,0,h*.2,0,0,ri);if(blue){p.addColorStop(0,'#1668ea');p.addColorStop(.7,'#0b43c4');p.addColorStop(1,'#08309c')}else{p.addColorStop(0,'#ffffff');p.addColorStop(.75,'#f1f4fb');p.addColorStop(1,'#cfd6e6')}
-      g.fillStyle=p;g.beginPath();g.moveTo(0,0);g.arc(0,0,ri,A,B);g.fill();g.save();g.rotate((A+B)/2);g.fillStyle=blue?'#fff':'#0b2f94';const cx=h*.555;
+    let ant='',par=0;for(const[a,b,t]of SL){par=t===ant?1-par:0;ant=t;const w=b-a,ra=w*Math.PI/180,k=Math.min(1,w/38);const blue=t==='dom'||t==='esp',A=(a-90)*Math.PI/180,B=(b-90)*Math.PI/180,p=g.createRadialGradient(0,0,h*.2,0,0,ri);if(blue){p.addColorStop(0,'#1668ea');p.addColorStop(.7,'#0b43c4');p.addColorStop(1,'#08309c')}else if(t==='may'){p.addColorStop(0,'#fff0a8');p.addColorStop(.7,'#ffd02e');p.addColorStop(1,'#f0a800')}else if(par){p.addColorStop(0,'#eaf3ff');p.addColorStop(.75,'#cfe2fb');p.addColorStop(1,'#a9c4e8')}else{p.addColorStop(0,'#ffffff');p.addColorStop(.75,'#f1f4fb');p.addColorStop(1,'#cfd6e6')}
+      g.fillStyle=p;g.beginPath();g.moveTo(0,0);g.arc(0,0,ri,A,B);g.fill();g.save();g.rotate((A+B)/2);g.fillStyle=blue?'#fff':'#0b2f94';const cx=h*.555,una=(s,x,mx,mw)=>{g.font=`${Math.min(mx,(x/h-.16)*ra*.86)*h}px Anton`;g.fillText(s,x,3,mw)};
       const L=(s,z,y,mw)=>{g.font=`${z}px Anton`;g.fillText(s,cx,y,mw)};
-      if(t==='dom'){g.translate(h*.04,0);L('DOMICILIO',h*.074,-h*.04);L('GRATIS',h*.074,h*.044)}else if(t==='may'){g.translate(h*.035,0);L('PREMIO MAYOR',h*.082,3)}else{L(t==='esp'?'PREMIO ESPECIAL':'PREMIO INSTANTÁNEO',t==='esp'?h*.112:h*.1,-h*.04,h*.52);L(t==='esp'?'TERMOS · CARAMAÑOLAS · NECESERES':'MUESTRAS · LAPICEROS · OBSEQUIOS',h*.052,h*.06,h*.5)}
+      if(t==='dom'){if(w>=15.5){g.translate(h*.04,0);L('DOMICILIO',h*.074,-h*.04);L('GRATIS',h*.074,h*.044)}else una('DOMICILIO GRATIS',h*.60,.09,h*.44)}
+      else if(t==='may')una('PREMIO MAYOR',h*.63,.082,h*.38);
+      else if(t==='esp'&&w<20)una('PREMIO ESPECIAL',h*.62,.1,h*.40);
+      else{L(t==='esp'?'PREMIO ESPECIAL':'PREMIO INSTANTÁNEO',(t==='esp'?h*.112:h*.1)*k,-h*.04*k,h*.52);L(t==='esp'?'TERMOS · CARAMAÑOLAS · NECESERES':'MUESTRAS · LAPICEROS · OBSEQUIOS',h*.052*k,h*.06*k,h*.5)}
       g.restore()}
-    g.strokeStyle='rgba(10,30,90,.28)';g.lineWidth=10;g.beginPath();g.arc(0,0,ri-3,0,TAU);g.stroke()});
+    g.strokeStyle='rgba(10,30,90,.28)';g.lineWidth=10;g.beginPath();g.arc(0,0,ri-3,0,TAU);g.stroke()},faceC=cv(q,q,pinta);
   const ft=tx(faceC);ft.anisotropy=LOW?8:16;
   const lb=mat(0x8fce12,{roughness:.25,clearcoat:.9});
   const drum=mesh(new T.CylinderGeometry(RR,RR,.2,128),lb,0,0,0,wheel);drum.rotation.x=Math.PI/2;
@@ -79,7 +89,9 @@ async function boot(){
   const barrido={value:0};fa.material.onBeforeCompile=m=>{m.uniforms.barrido=barrido;m.fragmentShader='uniform float barrido;\n'+m.fragmentShader.replace('#include <map_fragment>',`{vec4 a=vec4(0.);vec2 o=vMapUv-.5;for(int i=0;i<${LOW?9:15};i++){float g=barrido*(float(i)/${LOW?8:14}.-.5),c=cos(g),s=sin(g);a+=texture2D(map,vec2(o.x*c-o.y*s,o.x*s+o.y*c)+.5);}diffuseColor*=a/${LOW?9:15}.;}`)};
   const edge=mesh(new T.TorusGeometry(RR+.005,.045,20,160),mat(0xb8ec1e,{roughness:.2,clearcoat:1}),0,0,.09,wheel);mesh(new T.TorusGeometry(RR*.852,.022,14,160),mat(0xffffff,{roughness:.2}),0,0,.11,wheel);
   const bulbs=[];for(let i=0;i<16;i++){const a=(i+.5)/16*TAU; if(i%4===0||i%4===3){}const m=new T.MeshStandardMaterial({color:0xfff3b0,emissive:0xffc21a,emissiveIntensity:1,roughness:.3});const d=[14,76][i%2]+Math.floor(i/2)*45;if(i>=8)break;const A=([17,73][i%2]+Math.floor(i/2)*90)*Math.PI/180;mesh(new T.SphereGeometry(.058,20,16),m,Math.sin(A)*RR*.925,Math.cos(A)*RR*.925,.115,wheel).castShadow=false;bulbs.push(m)}
-  for(const s of SL){const a=s[0]*Math.PI/180;const p=mesh(new T.CylinderGeometry(.022,.022,.09,14),mat(0xe8edf5,{metalness:1,roughness:.2}),Math.sin(a)*RR*.852,Math.cos(a)*RR*.852,.15,wheel);p.rotation.x=Math.PI/2}
+  const pg=new T.CylinderGeometry(.022,.022,.09,14),pm=mat(0xe8edf5,{metalness:1,roughness:.2});let topes=[];
+  const poneTopes=()=>{topes.forEach(p=>wheel.remove(p));topes=SL.map(s=>{const a=s[0]*Math.PI/180,p=mesh(pg,pm,Math.sin(a)*RR*.852,Math.cos(a)*RR*.852,.15,wheel);p.rotation.x=Math.PI/2;return p})};poneTopes();
+  const ponNivel=n=>{if(n===nivel)return;nivel=n;SL=casillas(NIVELES[n]);pinta(faceC.getContext('2d'));ft.needsUpdate=true;poneTopes()};
   mesh(new T.CylinderGeometry(.45,.47,.12,72),lb,0,0,.14,wheel).rotation.x=Math.PI/2;
   const hub=tx(cv(768,768,g=>{g.fillStyle='#fff';g.fillRect(0,0,768,768);g.strokeStyle='#0b2f94';g.lineWidth=9;g.beginPath();g.arc(384,384,366,0,TAU);g.stroke();g.drawImage(img,84,262,600,600*img.height/img.width)}));
   mesh(new T.CylinderGeometry(.395,.41,.05,72),mat(0xffffff,{roughness:.25}),0,0,.215,wheel).rotation.x=Math.PI/2;const hubF=new T.Mesh(new T.CircleGeometry(.393,72),mat(0xe4e6ec,{map:hub,roughness:.3,clearcoat:.6}));hubF.position.copy(WL).z=.242;RT.add(hubF);
@@ -245,7 +257,15 @@ async function boot(){
   $('stock').innerHTML=Object.entries(ITEMS).filter(([,v])=>v.k==='inst'||v.k==='esp').map(([i,v])=>`<label for="s-${i}"><input type="checkbox" id="s-${i}" ${stock[i]===false?'':'checked'}>${v.n}</label>`).join('');
   $('stock').addEventListener('change',e=>{const i=e.target.id.slice(2);stock[i]=e.target.checked;if(!opt(ITEMS[i].k).length){stock[i]=true;e.target.checked=true}try{localStorage.setItem('ruleta-stock',JSON.stringify(stock))}catch{}});
   const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/2**32;
-  function pick(){let a;do a=rnd()*360;while(SL.some(s=>{const d=Math.abs(((a-s[0]+540)%360)-180);return d<1.2}));const o=opt(SL[slice(a)][2]);return{a,id:o[Math.floor(rnd()*o.length)]}}
+  // primero sale la casilla, con probabilidad igual a su tamaño; luego el punto donde para, lejos de los bordes
+  function pick(){let x=rnd()*360,s=SL[SL.length-1];for(const c of SL){if(x<c[1]-c[0]){s=c;break}x-=c[1]-c[0]}const w=s[1]-s[0],m=Math.min(1.6,w*.3),o=opt(s[2]);return{a:s[0]+m+rnd()*(w-2*m),id:o[Math.floor(rnd()*o.length)]}}
+  // valor del pedido → nivel
+  const pesos=()=>+$('val').value.replace(/\D/g,''),pct=n=>String(n).replace('.',',')+'%',mil=n=>'$'+n.toLocaleString('es-CO');
+  const verNivel=()=>{const v=pesos();$('val').value=v?v.toLocaleString('es-CO'):'';$('val').setCustomValidity(v>=1000?'':'Escribe el valor completo del pedido, por ejemplo 45.000');
+    if(v<1000){$('niv').textContent=v?'Escribe el valor completo, por ejemplo 45.000.':'';return}
+    let n=0;NIVELES.forEach((q,i)=>{if(v>=q.desde)n=i});const p=NIVELES[n].p;$('niv').textContent=`Nivel ${n+1} de ${NIVELES.length}: instantáneo ${pct(p.inst)}, domicilio gratis ${pct(p.dom)}, especial ${pct(p.esp)}, ${p.may?'premio mayor '+pct(p.may):'sin premio mayor'}.`;if(!run||run.done)ponNivel(n)};
+  $('val').addEventListener('input',verNivel);verNivel();
+  $('tabla').innerHTML='<tr><th>Pedido</th><th>Inst.</th><th>Domic.</th><th>Espec.</th><th>Mayor</th></tr>'+NIVELES.map((q,i)=>`<tr><td>${i?'Desde '+mil(q.desde):'Menos de '+mil(NIVELES[1].desde)}</td>${['inst','dom','esp','may'].map(k=>`<td>${pct(q.p[k])}</td>`).join('')}</tr>`).join('');
   function begin(now,name,p){const it={id:p.id,...ITEMS[p.id]},a0=base%TAU,want=(p.a-90)*Math.PI/180;let tot=want-a0;tot=((tot%TAU)+TAU)%TAU+TAU*6;setSay(name?`¡Vamos a girar, ${name}!`:'¡Vamos a girar!');setWin(it,name);run={t0:now,a0,tot,win:it,name,va:p.va||varia()};lastS=slice(90+a0*180/Math.PI)}
   function record(){file=null;if(!self.MediaRecorder||!R.domElement.captureStream)return;const ty=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!ty)return;try{const st=R.domElement.captureStream(30);if(recD)recD.stream.getAudioTracks().forEach(a=>st.addTrack(a));const r=new MediaRecorder(st,{mimeType:ty,videoBitsPerSecond:12e6}),ck=[];r.ondataavailable=e=>e.data.size&&ck.push(e.data);r.onstop=()=>{file=new Blob(ck,{type:ty});file.ext=ty.includes('mp4')?'mp4':'webm';if(dl)$('save').hidden=false};r.start(1000);return r}catch{}}
   let rec=null;
@@ -270,22 +290,22 @@ async function boot(){
       try{localStorage.setItem('ruleta-cal3',cal)}catch{}
       if(run!==r)return;video.ext='mp4';file=video;self.__cinta=[cuadros,parte,cal];if(dl)$('save').hidden=false;$('note').textContent=LOW?'Video listo. Toca el botón y elige WhatsApp y el cliente.':'Video listo.'
     }catch(e){guardando=false;console.warn('video',e);hq=false;if(run===r)$('note').textContent='No se pudo armar el video de este giro. El próximo se grabará de otra forma.'}}
-  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done)return;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';file=null;try{audio()}catch{}const p=pick(),cl=await Promise.race([lines(name,p.id),new Promise(r=>setTimeout(r,6000,null))]);await Promise.race([listoHQ,new Promise(r=>setTimeout(r,8000))]);layout(cl);cinta=null;ultimo=-1;if(hq){try{R.setSize(...TAM,false);cinta=await self.VID.abrir(R.domElement)}catch(e){console.warn('video',e);hq=false}}rec=cinta?null:record();const lag=rec?.12:cinta?.15:0;if(ac){score(ac.currentTime+lag+.02);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(cinta)cinta.sonido(sonido(run));if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
-  function finish(){run.done=true;if(cinta){guardar(cinta,run);cinta=null}const w=run.win;msg=`¡Felicitaciones${run.name?', '+run.name:''}! Por tu domicilio con Droguerías Los Andes giraste La Ruleta Te Premia y ganaste ${w.m}.`;$('msg').textContent=msg;$('res').hidden=false;$('go').disabled=false;$('go').textContent='Girar para otro cliente';$('nom').value='';$('voz').textContent=''}
+  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done||$('go').disabled)return;verNivel();if(pesos()<1000){$('val').focus();return}$('val').disabled=true;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';file=null;try{audio()}catch{}const p=pick(),cl=await Promise.race([lines(name,p.id),new Promise(r=>setTimeout(r,6000,null))]);await Promise.race([listoHQ,new Promise(r=>setTimeout(r,8000))]);layout(cl);cinta=null;ultimo=-1;if(hq){try{R.setSize(...TAM,false);cinta=await self.VID.abrir(R.domElement)}catch(e){console.warn('video',e);hq=false}}rec=cinta?null:record();const lag=rec?.12:cinta?.15:0;if(ac){score(ac.currentTime+lag+.02);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(cinta)cinta.sonido(sonido(run));if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
+  function finish(){run.done=true;if(cinta){guardar(cinta,run);cinta=null}const w=run.win;msg=`¡Felicitaciones${run.name?', '+run.name:''}! Por tu domicilio con Droguerías Los Andes giraste La Ruleta Te Premia y ganaste ${w.m}.`;$('msg').textContent=msg;$('res').hidden=false;$('go').disabled=false;$('go').textContent='Girar para otro cliente';$('nom').value='';$('voz').textContent='';$('val').disabled=false;$('val').value='';verNivel()}
   $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(msg);$('note').textContent='Mensaje copiado.'}catch{$('note').textContent='No se pudo copiar. Selecciona el texto y cópialo.'}});
   $('save').addEventListener('click',async()=>{if(!file||!dl)return;const n=(run.name||'cliente').normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'cliente';try{await dl.save({filename:`ruleta-${n}.${file.ext}`,data:file});$('note').textContent=LOW?(copiado?'La felicitación quedó copiada: puedes pegarla en el chat.':'Video enviado al menú de compartir.'):'Video guardado.'}catch(e){$('note').textContent=e?.code==='declined'?'No se guardó el video.':'Aquí no se pudo guardar el video. Abre la ruleta en el navegador del computador.'}});
   // Fuera de Claude (app instalada): en celular abre el menú de compartir, por ejemplo WhatsApp; en computador descarga
   if(!self.claude){const can=LOW&&navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.mp4',{type:'video/mp4'})]});if(can)$('save').textContent='Enviar por WhatsApp';dl={save:async({filename,data})=>{const type=data.type.split(';')[0];if(can){try{copiado=false;navigator.clipboard?.writeText(msg).then(()=>{copiado=true}).catch(()=>{})}catch{} // la felicitación queda lista para pegar
     try{await navigator.share({files:[new File([data],filename,{type})]});return}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}}}
   self.claude?.use?.('downloads').then(d=>{dl=d;if(d&&file)$('save').hidden=false}).catch(()=>{});
-  self.claude?.hot?.snapshot?.(()=>({nom:$('nom').value}));const back0=d=>{if(d?.nom)$('nom').value=d.nom};self.claude?.hot?.ready?self.claude.hot.ready(back0):back0(self.claude?.hot?.data);
+  self.claude?.hot?.snapshot?.(()=>({nom:$('nom').value,val:$('val').value}));const back0=d=>{if(d?.nom)$('nom').value=d.nom};self.claude?.hot?.ready?self.claude.hot.ready(back0):back0(self.claude?.hot?.data);
 
   const LAP=fetch('voz/labios.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{LAB=j}).catch(()=>{});
   VIP=(self.VOZI?Promise.resolve(self.VOZI):fetch('voz/indice.json',{cache:'no-cache'}).then(r=>r.json())).then(async j=>{await LAP;VI=j;pack('base')}).catch(()=>{});
   $('nom').addEventListener('input',()=>{const v=$('nom').value,k=nameKey(v);if(k)pack(VI[k+'1'][0]);$('voz').textContent=nk(v).length>2&&VI?(k?'La chica dirá su nombre.':'La chica saludará sin decir el nombre.'):''});
   const clock=()=>performance.now()/1000;
   G.faces.forEach(t=>R.initTexture(t));$('load').remove();$('stage').append(R.domElement);R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Ruleta de premios en 3D con una chica de Droguerías Los Andes');$('go').disabled=false;
-  if(self.__test){self.__api={G,medir:(w,h)=>R.setSize(w,h,false),score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,slice,pick,T0,DUR,TW,END};return}
+  if(self.__test){self.__api={G,medir:(w,h)=>R.setSize(w,h,false),score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,get SL(){return SL},NIVELES,ponNivel,slice,pick,T0,DUR,TW,END};return}
   R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();self.falla?.('memoria')});
   // si el celular va lento, baja sombras y luego tamaño
   let ft0=0,fn=0,lvl=0;const pace=n=>{if(run&&!run.done||lvl>1){fn=0;return}if(!fn){ft0=n}if(++fn>35){const f=(fn-1)/(n-ft0);fn=0;if(f<24){lvl++;sun.castShadow=false;lvl=2}else if(f>27)lvl=2}};

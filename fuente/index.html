@@ -28,6 +28,7 @@ button:disabled{opacity:.55;cursor:default}
 #save{flex:1 1 100%;min-height:58px;font-size:19px;background:var(--lima)}#save[hidden]{display:none}
 #note{min-height:24px;margin:10px 0 0;font-size:14px}
 details{margin-top:18px}summary{cursor:pointer;font-weight:700;padding:10px 0}
+#niv{min-height:0;margin:-6px 0 14px;font-size:14px}#niv:empty{display:none}#tabla{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}#tabla th,#tabla td{padding:7px 4px;text-align:right;border-bottom:1px solid rgba(255,255,255,.22)}#tabla th:first-child,#tabla td:first-child{text-align:left}
 #stock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
 #stock label{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:600;font-size:15px}
 #stock input{width:22px;height:22px;accent-color:var(--lima);flex:none}
@@ -40,9 +41,12 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:700;padding:10px 0}
 <form id="f">
 <label for="nom">Cliente del domicilio<input type="text" id="nom" maxlength="22" autocomplete="off" placeholder="Nombre del cliente"></label>
 <p id="voz" role="status"></p>
+<label for="val">Valor del pedido<input type="text" id="val" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Por ejemplo 45.000"></label>
+<p id="niv" role="status"></p>
 <button id="go" disabled>Girar la ruleta</button>
 </form>
 <div id="res" hidden><p id="msg" aria-live="polite"></p><div class="row"><button id="save" type="button" hidden>Guardar video</button><button id="copy" type="button">Copiar mensaje</button></div><p id="note" role="status"></p></div>
+<details><summary>Probabilidades según el pedido</summary><table id="tabla"></table></details>
 <details><summary>Premios disponibles hoy</summary><div id="stock"></div></details>
 </section>
 </main>
