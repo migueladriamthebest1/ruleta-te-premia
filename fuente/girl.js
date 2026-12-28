@@ -15,7 +15,7 @@ async function cargar(){
     if(e.m){g.morphAttributes.position=e.m.map(m=>{const D=new Float32Array(e.n*3);if(m>=0){const q=new Int16Array(b,o+m,e.n*3);for(let i=0;i<D.length;i++)D[i]=q[i]/32767*e.ms}return new T.BufferAttribute(D,3)});g.morphTargetsRelative=true}
     G[k]=g}
   return[G,h._]}
-const tex=(f,al)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.premultiplyAlpha=false;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+(al?'.webp':'.jpg')+'?v=12'});
+const tex=(f,al)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.premultiplyAlpha=false;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+(al?'.webp':'.jpg')+'?v=13'});
 export async function makeGirl(logo){
   const nom=['piel','polo','jean','zapa','ojos','dien','leng'],nal=['pest','ceja','pelo','icom'],[[G,H],...ts]=await Promise.all([cargar(),...nom.map(f=>tex(f)),...nal.map(f=>tex(f,1))]),X={};[...nom,...nal].forEach((k,i)=>X[k]=ts[i]);
   const g=new T.Group,cu=new T.Group;cu.scale.setScalar(ESC);g.add(cu);

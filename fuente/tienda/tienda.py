@@ -55,7 +55,7 @@ def producto(t,p,x,y,z,giro=0,k=1,simple=False):
     k0=len(P);P.append((((f[0][1]+f[0][2])/2-.5)*w,h,-(f[0][2]-f[0][1])/2*w*hond));N.append((0,1,0));U.append((u0+(f[0][1]+f[0][2])/2*(u1-u0),v0+.02*(v1-v0)))
     for s in range(seg):I+=[k0,s,s+1]
     add('prod',q.p(P),q.v(N),U,np.ones((len(P),3)),I)
-BL=(.86,.88,.90);AZ=(.02,.12,.62);LI=(.42,.72,.02);GR=(.62,.66,.70)
+BL=(.93,.94,.95);AZ=(.02,.12,.62);LI=(.42,.72,.02);GR=(.62,.66,.70)
 A=[]
 by={p['i']:p for p in PR}
 VIT=[202,156,157,158,159,160,201,57,200,50,37,38,39,40,56,104,55,126,161,162,36,162];VIT=[i for i in VIT if i in by]
@@ -86,7 +86,7 @@ def llena(t,ids,an,y,alto,fila2=True,simple=False):
         x+=.01
 def estante(x,z,r,an,cab,surt,simple=False):
     t=X(x,FY,z,r);H=3.86;d=.82
-    cara('mueble',t,(-an/2,0,-.40),(an,0,0),(0,H,0),(.80,.85,.92),10,26)
+    cara('mueble',t,(-an/2,0,-.40),(an,0,0),(0,H,0),(.95,.96,.97),10,26)
     for s in(-1,1):bloque('mueble',t,s*(an/2-.02),0,0,.04,H,d,BL,1,18,3,sin='bd')
     bloque('mueble',t,0,0,.02,an-.08,.17,d-.06,BL,8,1,1,sin='bdlr')
     ys=[.18,.80,1.42,2.04,2.66,3.26]
@@ -94,11 +94,11 @@ def estante(x,z,r,an,cab,surt,simple=False):
         bloque('mueble',t,0,y-.035,0,an-.08,.035,d-.04,BL,12,1,4,sin='blr')
         cara('deco',t,(-an/2+.04,y-.075,d/2),(an-.08,0,0),(0,.082,0),(.9,.9,.9),6,1,DE['riel'])
         al=(ys[k+1] if k<5 else 3.84)-y-.05
-        if k:cara('luz',t,(-an/2+.08,y-.040,.33),(an-.16,0,0),(0,0,.03),(1,1,1))  # luz bajo cada entrepaño (mira abajo)
+        if k:cara('luz',t,(-an/2+.06,y-.082,.36),(an-.12,0,0),(0,.0,.045),(1.5,1.5,1.5));cara('luz',t,(-an/2+.05,y-.110,d/2+.002),(an-.10,0,0),(0,.036,0),(2.7,2.8,2.95))  # luz bajo cada entrepaño (mira abajo)
         s=surt[k%len(surt)];j=R.randrange(len(s));llena(t,s[j:]+s[:j] if len(s)>7 else s,an-.1,y,al,not simple,simple)
     bloque('mueble',t,0,H-.02,0,an,.05,d,BL,8,1,3,sin='');
     bloque('mueble',t,0,H+.03,.30,an,.40,.22,(.1,.25,.8),2,2,1,sin='f');cara('deco',t,(-an/2,H+.03,.411),(an,0,0),(0,.40,0),(.5,.6,.9),6,2,DE[cab])
-    cara('luz',t,(-an/2+.05,H+.025,.36),(an-.1,0,0),(0,0,.04),(1,1,1))
+    cara('luz',t,(-an/2+.05,H+.025,.33),(an-.1,0,0),(0,0,.09),(1.5,1.5,1.5));[cara('luz',t,(q-.012,.2,d/2+.002),(.024,0,0),(0,H-.24,0),(1.35,1.4,1.45)) for q in(-an/2+.02,an/2-.02)]
 Zb=-4.0;an=1.82;c=lambda *a:[list(x) for x in a]
 trozo=lambda L,n:[L[i::n] for i in range(n)]
 M6=trozo(MED,1)[0];q=len(M6)//4
