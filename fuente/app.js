@@ -1,7 +1,7 @@
 import * as T from './lib/three.module.min.js';
 import {C,LOW,mat,mesh,box,makePrizes,gift} from './prizes.js';
 import {makeGirl} from './girl.js';
-import {drogueria,chispas,camaras,lente,ajuste} from './cine.js';
+import {drogueria,chispas,camaras,lente,ajuste,VARIA} from './cine.js';
 const $=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z),cl=T.MathUtils.clamp,mix=T.MathUtils.lerp,sm=(t,a,b)=>T.MathUtils.smoothstep(t,a,b),TAU=Math.PI*2;
 const back=u=>{u=cl(u,0,1);const c=1.9;return 1+(c+1)*(u-1)**3+c*(u-1)**2};
 
@@ -95,7 +95,7 @@ async function boot(){
   const NC=300,cf=new T.InstancedMesh(new T.PlaneGeometry(.085,.05),new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.22,metalness:.55}),NC),cd=[];cf.frustumCulled=false;cf.visible=false;S.add(cf);
   {const cs=[0xffc800,0x0b4fe0,0x9ed400,0xffffff,0x19a8ff].map(c=>new T.Color(c));let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<NC;i++){const side=i%2?1:-1;cd.push({p:V(side*2.1,1.2+rnd()*.6,1+rnd()*1.2),v:V(-side*(.5+rnd()*2.6),5+rnd()*4.2,rnd()*1.6-.5),r:V(rnd()*9,rnd()*9,rnd()*9),d:rnd()*.5+(i%5===0?1.6:0),f:1+rnd()*.6,w:rnd()*TAU});cf.setColorAt(i,cs[i%5])}}
   const M=new T.Object3D;
-  function confetti(t){cf.visible=t>0&&t<6;if(!cf.visible)return;for(let i=0;i<NC;i++){const c=cd[i],u=t-c.d;if(u<0){M.scale.setScalar(0)}else{const k=1.7,e=(1-Math.exp(-k*u))/k,g=c.f*1.25;M.position.set(c.p.x+c.v.x*e+.12*Math.sin(u*3+c.w),c.p.y+(c.v.y+g/k*2)*e-g*u*1.35,c.p.z+c.v.z*e);M.rotation.set(c.r.x+u*5,c.r.y+u*3.4,c.r.z);M.scale.setScalar(1)}M.updateMatrix();cf.setMatrixAt(i,M.matrix)}cf.instanceMatrix.needsUpdate=true}
+  function confetti(t,tipo=0){cf.visible=t>0&&t<6;if(!cf.visible)return;for(let i=0;i<NC;i++){const c=cd[i],u=t-c.d;if(u<0){M.scale.setScalar(0)}else{const k=1.7,e=(1-Math.exp(-k*u))/k,g=c.f*1.25,h1=(i*.6180339)%1,h2=(i*.4142135)%1;if(tipo===1)M.position.set((h1-.5)*7+.25*Math.sin(u*2.2+c.w),7.4+h2*2.6-u*(2.0+h1*1.1),(h2-.35)*4.2+.2*Math.cos(u*1.8+c.w));else if(tipo===2){const d=i%2?1:-1;M.position.set(d*(3.6-(2.6+4.2*h1)*e*.75)+.10*Math.sin(u*3+c.w),.6+(5.2+4.6*h2)*e-g*u*1.5,1.1+(h1-.4)*2.2*e)}else M.position.set(c.p.x+c.v.x*e+.12*Math.sin(u*3+c.w),c.p.y+(c.v.y+g/k*2)*e-g*u*1.35,c.p.z+c.v.z*e);M.rotation.set(c.r.x+u*5,c.r.y+u*3.4,c.r.z);M.scale.setScalar(1)}M.updateMatrix();cf.setMatrixAt(i,M.matrix)}cf.instanceMatrix.needsUpdate=true}
 
   // ---------- Textos dentro de la imagen, para que salgan en el video ----------
   const HS=new T.Scene,HC=new T.OrthographicCamera(-540,540,960,-960,-10,10);
@@ -110,6 +110,28 @@ async function boot(){
   // ---------- Estado y fotograma ----------
   let busy=false,run=null,base=.35,lastS=-1,kick=0,tick=()=>{};
   const pose=(a,b,k)=>a.clone().lerp(b,cl(k,0,1)),hL=V(-.375,.135,.10),pL=V(-.35,-.1,-1),pR=V(.45,-1,-.30),mira=V(),pal=V(),pa2=V(),v1=V(),v2=V(),look=V();
+  // ---------- Gestos ----------
+  // Un gesto = [mano derecha xyz, mano izquierda xyz, palma derecha xyz, palma izquierda xyz, dedos d/i, apertura d/i, salto, ladeo, giro del torso, cabeza xyz]
+  const ges=(r,l,pr,pl,c=[.07,.30],a=[.55,.35],k=[0,0,0,0,0,0])=>[...r,...l,...pr,...pl,...c,...a,...k],mez=(A,B,k)=>{for(let i=0;i<22;i++)A[i]+=(B[i]-A[i])*k},S_=Math.sin,LADO=[-.375,.135,.10],FR=[-.1,.05,1],FL=[.1,.05,1],MU=[1,0,-.15];
+  const PRESENTA=ges([.62,.60,.34],LADO,[-.2,1,.35],MU,[.12,.30],[.55,.35]),TIRA=ges([.4,.8,.3],LADO,[-.3,-.35,-1],MU,[.75,.30],[.15,.35]),PECHO=n=>ges([.13,.60+.006*S_(n*2),.36],LADO,[0,0,-1],MU,[.10,.30],[.35,.35],[0,0,0,.05+.03*S_(n*2.2),0,.03]);
+  const SALUDO=[n=>ges([.47+.05*S_(n*6.5),1.10,.22],LADO,FR,MU), // una mano
+    n=>ges([.47+.05*S_(n*7),1.08,.22],[-.47+.05*S_(n*7),1.08,.22],FR,FL,[.07,.07],[.55,.55],[.012*Math.abs(S_(n*7)),.02*S_(n*3.5),0,0,0,0]), // las dos manos
+    (n,t)=>{const b=ges([.06,.985,.37],LADO,[0,.1,-1],MU,[.12,.30],[.15,.35],[0,0,0,.05,0,0]);mez(b,ges([.34,.96,.62],LADO,[-.1,.95,.35],MU,[.05,.30],[.3,.35],[0,-.03,0,-.05,0,.05]),sm(t,.55,.95));mez(b,PECHO(n),sm(t,1.35,1.9));return b}, // manda un beso y se lleva la mano al pecho
+    PECHO,
+    n=>ges([.50,.47+.02*S_(n*2.4),.42],[-.50,.47+.02*S_(n*2.4+.6),.42],[-.25,1,.35],[.25,1,.35],[.12,.12],[.4,.4],[0,.015*S_(n*2),0,0,0,0])]; // brazos abiertos
+  const ESPERA=[(n,e)=>{const c=.02*S_(n*9)*e;return ges([.105,.60+c,.36],[-.105,.585+c,.35],[-1,.25,.1],[1,.25,.1],[.17,.18],[.15,.35],[e*.03*Math.abs(S_(n*7)),0,0,0,0,0])}, // manos juntas
+    (n,e)=>{const c=.012*S_(n*13)*e;return ges([.10,.70+c,.33],[-.10,.69+c,.33],[-1,.1,-.3],[1,.1,-.3],[.95,.95],[.05,.05],[e*.035*Math.abs(S_(n*8)),.02*S_(n*4),0,.04,0,0])}, // puños apretados de nervios
+    (n,e)=>{const d=.075+.085*Math.abs(S_(n*8.5));return ges([d,.60,.38],[-d,.60,.38],[-1,.15,.05],[1,.15,.05],[.06,.06],[.2,.2],[e*.025*Math.abs(S_(n*8.5)),.025*S_(n*4.2),0,0,0,0])}, // aplaude
+    (n,e)=>{const c=S_(n*6);return ges([.33+.03*c,.52+.11*c,.36],[-.33+.03*c,.52-.11*c,.36],[-1,0,-.1],[1,0,-.1],[.8,.8],[.1,.1],[e*.03*Math.abs(c),.075*c,.10*c,0,0,-.05*c])}]; // baila
+  const brinco=(w,h=.26)=>Math.abs(S_(cl(w,0,2.8)/.7*Math.PI))*h;
+  const FESTEJO=[(n,w)=>{const u=.06*S_(n*11);return ges([.36,1.20+u,.08],[-.36,1.20-u,.08],[-.1,.05,1],[.15,.1,1],[.07,.18],[.55,.35],[brinco(w),0,0,0,0,0])}, // salta con los brazos arriba
+    (n,w)=>ges([.24,1.24,.10],[-.46,.46,.24],[-.1,.05,1],[.3,1,.2],[.07,.1],[.55,.4],[.05*Math.abs(S_(n*6)),0,0,-.05,0,0]), // da una vuelta
+    (n,w)=>{const c=Math.abs(S_(n*7.5));return ges([.33,.92+.26*c,.24],[-.27,.52-.05*c,.34],[-.9,0,.4],[1,0,0],[.97,.97],[.05,.05],[.10*c,-.03,.10,0,0,0])}, // puño al aire
+    (n,w)=>{const d=.07+.12*Math.abs(S_(n*9));return ges([d,.80,.40],[-d,.80,.40],[-1,.15,.05],[1,.15,.05],[.06,.06],[.2,.2],[brinco(w,.13),0,0,-.04,0,0])}, // aplaude saltando
+    (n,w)=>{const c=S_(n*7);return ges([.36+.11*c,1.16,.12],[-.36+.11*c,1.16,.12],[-.1,.05,1],[.1,.05,1],[.1,.1],[.5,.5],[.05*Math.abs(c),.11*c,0,0,0,-.08*c])}]; // baila con los brazos arriba
+  // ---------- Variedad ----------
+  let ULT={};try{ULT=JSON.parse(localStorage.getItem('ruleta-ultima'))||{}}catch{}
+  const varia=()=>{const o={};for(const k in VARIA){const n=VARIA[k];let i=Math.floor(rnd()*n);if(i===ULT[k])i=(i+1+Math.floor(rnd()*(n-1)))%n;o[k]=i}ULT=o;try{localStorage.setItem('ruleta-ultima',JSON.stringify(o))}catch{}return o};
   // ---------- Labios ----------
   // Cada letra tiene su forma de boca: [abre, estira, redondea]. Se reparten sobre la parte sonora de la voz.
   const BOCA={a:[.92,.25,0],e:[.55,.55,0],i:[.28,.85,0],o:[.60,0,.85],u:[.28,0,1],m:[0,.1,0],b:[0,.1,0],p:[0,.1,0],f:[.10,.3,0],v:[.04,.2,0],s:[.16,.5,0],z:[.16,.5,0],c:[.22,.3,0],t:[.20,.35,0],d:[.24,.3,0],n:[.22,.3,0],'ñ':[.22,.5,0],l:[.32,.3,0],r:[.28,.25,0],j:[.36,.2,0],g:[.32,.15,.1],k:[.30,.2,0],q:[.3,.2,0],x:[.24,.4,0],y:[.22,.6,0],w:[.24,0,.9]};
@@ -128,28 +150,27 @@ async function boot(){
     const E=s.env,j=Math.max(0,Math.floor(x/2)),so=Math.max(E[j]||0,E[j-1]||0,E[j+1]||0),v=.80+.30*Math.min(1,so*1.3);for(let i=0;i<7;i++)if(i!==5)F3[i]*=v*(1-ci);F3[5]=Math.max(F3[5],ci*.8);return F3}
   const speaking=t=>SEG.some(s=>t>=s.at&&t<s.at+s.d),mouth=t=>{const s=SEG.find(s=>t>=s.at&&t<s.at+s.d);if(!s)return 0;const x=(t-s.at)*50,i=Math.floor(x);return mix(s.env[i]||0,s.env[i+1]||0,x-i)};
   function frame(now){
-    const t=run?now-run.t0:-1,on=!!run,wt=on?t-TW:-1;
+    const t=run?now-run.t0:-1,on=!!run,wt=on?t-TW:-1,va=on&&run.va||{};
     // giro
     const u=on?cl((t-T0)/DUR,0,1):0,ang=on?run.a0+run.tot*prog(u):base;wheel.rotation.z=ang;
     const vel=on&&u>0&&u<1?(prog(u)-prog(u-.004))*run.tot/.004/DUR:0;hubF.rotation.z=0;
     const sl=slice(90+ang*180/Math.PI);if(sl!==lastS){if(on&&u>0&&u<1){kick=now;if(!busy)tick(vel)}lastS=sl}
     const kd=now-kick;ptr.rotation.z=on&&u>0&&vel>9?-.16+.07*Math.sin(now*50):-.34*Math.exp(-kd*13)*Math.cos(kd*34);
-    bulbs.forEach((b,i)=>{const s=wt>0?(Math.floor(now*7)+i)%2:on?(Math.floor(now*10)-i)%4===0:.5+.5*Math.sin(now*2.2+i*1.6);b.emissiveIntensity=1.2+5*s});barrido.value=Math.min(.42,vel/42);
-    const toma=plano(now,t,T0,TW,END,on),pl=toma.plano;
+    bulbs.forEach((b,i)=>{const s=wt>0?(va.luces===1?.5+.5*Math.sin(now*14):va.luces===2?(Math.floor(now*16)-i)%6<3:(Math.floor(now*7)+i)%2):on?(va.luces===1?(Math.floor(now*6)+i)%2:va.luces===2?(Math.floor(now*14)+i)%7<2:(Math.floor(now*10)-i)%4===0):.5+.5*Math.sin(now*2.2+i*1.6);b.emissiveIntensity=1.2+5*s});barrido.value=Math.min(.42,vel/42);
+    const toma=plano(now,t,T0,TW,END,on,va),pl=toma.plano;
     // chica
-    const ex=on?sm(t,T0+.9,T0+DUR)*(wt<0?1:0):0,w=wt>0?sm(wt,0,.35):0,hop=wt>0?Math.abs(Math.sin(cl(wt,0,2.1)/.7*Math.PI))*.26*(1-sm(wt,1.9,2.1)):0;
-    const reach=on?sm(t,T0-.95,T0-.25):0,rel=on?sm(t,T0+.42,T0+1.0):0;
-    G.g.position.y=.01+hop+ex*.03*Math.abs(Math.sin(now*7));
-    G.g.rotation.y=on?mix(mix(.12,.42,reach),.38,rel)*(1-w)+.22*w:.14+.04*Math.sin(now*.9);
-    G.torso.rotation.set(0,0,on?(-.1*reach*(1-rel)-.12*sm(t,T0,T0+.4)*(1-rel))*(1-w):.022*Math.sin(now*1.7));G.torso.scale.y=1+.008*Math.sin(now*2.4);
+    const ex=on?sm(t,T0+.9,T0+DUR)*(wt<0?1:0):0,w=wt>0?sm(wt,0,.35):0,reach=on?sm(t,T0-.95,T0-.25):0,rel=on?sm(t,T0+.42,T0+1.0):0,q=on?rel*(1-w):0,fi=wt>0?sm(wt,2.75,3.25):0;
+    // cada giro usa un saludo, una espera y un festejo distintos
+    const po=on?SALUDO[va.saludo||0](now,t):SALUDO[0](now,0);mez(po,TIRA,reach);if(on)mez(po,ESPERA[va.espera||0](now,ex),rel);if(wt>0){mez(po,FESTEJO[va.festejo||0](now,wt),w);mez(po,PRESENTA,fi)}
+    const hop=wt>0?po[16]*(1-fi):0,vuelta=wt>0&&va.festejo===1?Math.PI*2*sm(wt,.1,1.15):0;
+    G.g.position.y=.01+po[16];
+    G.g.rotation.y=(on?mix(mix(.12,.42,reach),pl==='emocion'&&va.emocion?-.12:.38,rel)*(1-w)+.22*w:.14+.04*Math.sin(now*.9))+vuelta;
+    G.torso.rotation.set(0,po[18],po[17]+(on?(-.1*reach*(1-rel)-.12*sm(t,T0,T0+.4)*(1-rel))*(1-w):.022*Math.sin(now*1.7)));G.torso.scale.y=1+.008*Math.sin(now*2.4);
     G.g.updateMatrixWorld(true);
     const gA=238*Math.PI/180+Math.min(ang-(on?run.a0:0),.36);v1.set(WC.x+Math.cos(gA)*(RR+.10)-.02,WC.y+Math.sin(gA)*(RR+.10)-.04,.27);G.torso.worldToLocal(v1);
-    const wave=V(.47+.05*Math.sin(now*6.5),1.10,.22),ch=.02*Math.sin(now*9)*ex,clR=V(.105,.60+ch,.36),clL=V(-.105,.585+ch,.35);
-    let r=on?wave:wave,l=hL;
-    if(on){r=pose(wave,v1,reach);r=pose(r,clR,rel);l=pose(hL,clL,rel)}
-    if(wt>0){const p=sm(wt,2.0,2.5),up=.06*Math.sin(now*11);r=pose(r,pose(V(.36,1.20+up,.08),V(.62,.60,.34),p),w);l=pose(l,pose(V(-.36,1.20-up,.08),hL,p),w)}
-    {const k=on?reach*(1-w):0,a=reach*(1-rel)*(1-w),q=on?rel*(1-w):0,f=wt>0?w*(1-sm(wt,2.0,2.5)):0,pre=wt>0?sm(wt,2.0,2.5):0;pal.set(-.1,.05,1).lerp(pa2.set(-.3,-.35,-1),a).lerp(pa2.set(-1,.25,.1),q).lerp(pa2.set(-.2,1,.35),pre);G.R(r,pR,pal,mix(.07,.75,a)+.10*q+.05*pre,.55-k*.4);pal.set(1,0,-.15).lerp(pa2.set(1,.25,.1),q).lerp(pa2.set(.15,.1,1),f);G.L(l,pL,pal,mix(.30,.18,Math.max(q,f)),.35)}
-    const idleT=on?0:.1*Math.sin(now*.8);G.head.rotation.set(on?mix(0,-.13,reach)*(1-w):0,on?mix(0,mix(.12,.3,rel),reach)*(1-w)+.12*w*sm(wt,2,2.6):idleT,-.05+(wt>0?.07*Math.sin(now*5.2):.035*Math.sin(now*1.3)));
+    const ag=reach*(1-rel)*(1-w),r=V(po[0],po[1],po[2]).lerp(v1,ag),l=V(po[3],po[4],po[5]);
+    pal.set(po[6],po[7],po[8]);G.R(r,pR,pal,po[12],po[14]);pal.set(po[9],po[10],po[11]);G.L(l,pL,pal,po[13],po[15]);
+    const idleT=on?0:.1*Math.sin(now*.8);G.head.rotation.set(po[19]+(on?mix(0,-.13,reach)*(1-w):0),po[20]+(on?mix(0,mix(.12,.3,rel),reach)*(1-w)+.12*fi:idleT),-.05+po[21]+(wt>0?.07*Math.sin(now*5.2):.035*Math.sin(now*1.3)));
     G.tail.rotation.set(0,.12*Math.sin(now*2.1),.1*Math.sin(now*2.1+1)+(hop?-hop*1.3:0)+ex*.09*Math.sin(now*14));
     const lv=on?mouth(t):0;G.head.rotation.x+=.05*lv*Math.sin(now*9);
     {const p=now%3.4,quieto=on&&(Math.abs(t-T0)<1||t>TW-1.2)&&wt<3.2,pes=quieto?0:Math.exp(-(((p-.09)/.052)**2)),fel=wt>0?sm(wt,0,.25)*(1-sm(wt,2.9,3.4)):0,sor=on&&wt<0?sm(t,T0+4.2,T0+5):0; // ojos y boca
@@ -159,9 +180,9 @@ async function boot(){
     const open=wt>0?back((wt-.25)/.5):0;lid.position.set(.62*open,wt>0?Math.sin(cl((wt-.25)/.7,0,1)*Math.PI)*.75-.52*sm(wt,.55,.95):0,-.35*open);lid.rotation.z=-1.9*sm(wt,.25,.95);
     if(!on||wt<=0){lid.rotation.z=0}gb.rotation.z=on&&u>.55&&wt<0?.035*Math.sin(now*38)*u:0;gb.scale.y=1+(on&&wt<0?.02*Math.sin(now*12)*u:0);
     const pu=wt>0?back((wt-.45)/.75):0;for(const k in PZ)PZ[k].visible=pu>0&&run.win.id===k;
-    hold.position.set(BX.x-.3*pu,mix(.6,1.62,pu)+.05*Math.sin(now*2.2)*sm(wt,1.2,1.8),BX.z+.25*pu);hold.scale.setScalar(Math.max(.001,.92*pu));hold.rotation.y=wt>0?-7*(1-sm(wt,.4,1.9))**2+.42*Math.sin(now*1.3)*sm(wt,1.9,2.6):0;
+    const ap=va.aparece||0,pv=wt>0?sm(wt,.35,1.15):0;hold.position.set(ap===2?mix(WC.x,BX.x-.3,pv):BX.x-.3*(ap===1?1:pu),(ap===1?1.62+4.2*(1-cl((wt-.4)/.45,0,1)**2)+(wt>.85?.34*Math.abs(Math.sin((wt-.85)*7))*Math.exp(-(wt-.85)*3.6):0):ap===2?mix(WC.y,1.62,pv)+.9*Math.sin(pv*Math.PI):mix(.6,1.62,pu))+.05*Math.sin(now*2.2)*sm(wt,1.2,1.8),ap===2?mix(WC.z+.5,BX.z+.25,pv)+1.1*Math.sin(pv*Math.PI):BX.z+.25*(ap===1?1:pu));hold.scale.setScalar(Math.max(.001,.92*(ap===1?(wt>.38?1:0):ap===2?mix(.12,1,pv):ap===3?pu*(1+.22*Math.sin((wt-.45)*16)*Math.exp(-Math.max(0,wt-.45)*2.6)):pu)));hold.rotation.y=wt>0?(ap===1?-2:ap===2?-13:ap===3?9:-7)*(1-sm(wt,.4,1.9))**2+.42*Math.sin(now*1.3)*sm(wt,1.9,2.6):0;
     ray.visible=pu>0;ray.position.copy(hold.position).z-=.75;ray.scale.setScalar(Math.max(.01,pu*.98));ray.rotation.z=now*.5;
-    confetti(wt);tienda.mover(now);salta(now,u>0&&u<1?vel:0,wt);
+    confetti(wt,va.confeti||0);tienda.mover(now);salta(now,u>0&&u<1?vel:0,wt);
     // cámara
     // textos: el título solo en los planos abiertos
     const ti=!on?1:pl==='entra'?1-sm(t,1.15,1.42):0;top.o.visible=ti>.01;top.o.scale.setScalar(Math.max(.001,.93*ti));top.o.position.y=766;
@@ -203,7 +224,7 @@ async function boot(){
   $('stock').addEventListener('change',e=>{const i=e.target.id.slice(2);stock[i]=e.target.checked;if(!opt(ITEMS[i].k).length){stock[i]=true;e.target.checked=true}try{localStorage.setItem('ruleta-stock',JSON.stringify(stock))}catch{}});
   const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/2**32;
   function pick(){let a;do a=rnd()*360;while(SL.some(s=>{const d=Math.abs(((a-s[0]+540)%360)-180);return d<1.2}));const o=opt(SL[slice(a)][2]);return{a,id:o[Math.floor(rnd()*o.length)]}}
-  function begin(now,name,p){const it={id:p.id,...ITEMS[p.id]},a0=base%TAU,want=(p.a-90)*Math.PI/180;let tot=want-a0;tot=((tot%TAU)+TAU)%TAU+TAU*6;setSay(name?`¡Vamos a girar, ${name}!`:'¡Vamos a girar!');setWin(it,name);run={t0:now,a0,tot,win:it,name};lastS=slice(90+a0*180/Math.PI)}
+  function begin(now,name,p){const it={id:p.id,...ITEMS[p.id]},a0=base%TAU,want=(p.a-90)*Math.PI/180;let tot=want-a0;tot=((tot%TAU)+TAU)%TAU+TAU*6;setSay(name?`¡Vamos a girar, ${name}!`:'¡Vamos a girar!');setWin(it,name);run={t0:now,a0,tot,win:it,name,va:p.va||varia()};lastS=slice(90+a0*180/Math.PI)}
   function record(){file=null;if(!self.MediaRecorder||!R.domElement.captureStream)return;const ty=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!ty)return;try{const st=R.domElement.captureStream(30);if(recD)recD.stream.getAudioTracks().forEach(a=>st.addTrack(a));const r=new MediaRecorder(st,{mimeType:ty,videoBitsPerSecond:12e6}),ck=[];r.ondataavailable=e=>e.data.size&&ck.push(e.data);r.onstop=()=>{file=new Blob(ck,{type:ty});file.ext=ty.includes('mp4')?'mp4':'webm';if(dl)$('save').hidden=false};r.start(1000);return r}catch{}}
   let rec=null;
   // ---------- Video ----------

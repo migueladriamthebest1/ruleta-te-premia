@@ -46,24 +46,30 @@ export function chispas(S,punta){
     on.visible=wt>0&&wt<.7;if(on.visible){on.position.set(.06,3.62,.35);on.scale.setScalar(.6+5.5*(1-(1-wt/.7)**3));on.material.opacity=(1-wt/.7)**2}}}
 
 // Planos de cámara. Cada uno: desde, hasta, mira desde/hasta, lente, foco, desenfoque
+// Cuántas versiones hay de cada cosa. app.js elige una de cada una por giro, sin repetir la anterior
+export const VARIA={saludo:5,espera:4,festejo:5,aparece:4,confeti:3,luces:3,entra:3,saluda:3,agarra:3,giro:3,emocion:3,suspenso:3,final:3,golpe:2,fiesta:2,regalo:3,heroe:3};
 export function camaras(cam){
   const p=V(),m=V(),f=V(),A=(a,b,c,d,v,foco,ap,giro=0)=>({a:V(...a),b:V(...b),c:V(...c),d:V(...d),v,foco:V(...foco),ap,giro});
   const cara=[-1,2.66,.98],flecha=[1.3,3.62,.2],premio=[.7,1.6,1.7];
-  const L={idle:A([.25,3.1,12.6],[.25,3.1,12.6],[.05,3.0,0],[.05,3.0,0],33,[0,3,.5],.5),
-    entra:A([3.4,.75,9.6],[1.3,2.3,9.4],[-.1,2.5,0],[0,3.05,0],38,[-.6,2.6,.8],.8,.05),
-    saluda:A([-.2,2.62,4.7],[-.62,2.68,3.75],[-.92,2.44,.8],[-.93,2.53,.8],21,cara,1.3),
-    agarra:A([1.35,1.35,4.4],[.85,1.6,3.7],[-.62,2.4,.4],[-.66,2.50,.35],36,[-.85,2.55,.7],1.1,-.07),
-    filo:A([2.55,4.5,1.75],[2.25,3.0,1.55],[.35,3.75,0],[.45,3.55,0],46,flecha,1.5,.12),
-    emocion:A([.35,2.2,4.3],[-.05,2.45,3.55],[-.84,2.44,.6],[-.88,2.50,.7],23,cara,1.7,-.03),
-    suspenso:A([.9,3.45,5.8],[1.3,3.62,3.7],[.62,3.62,0],[1.06,3.62,.1],30,flecha,1.7),
-    golpe:A([.9,1.0,7.2],[.7,.9,8.4],[-.1,2.9,0],[-.1,2.7,0],42,[-.5,2.6,.6],.5,.04),
-    regalo:A([2.5,.75,6.4],[1.75,1.25,5.6],[.75,1.15,1.5],[.66,1.32,1.6],35,premio,1.5,-.04),
-    heroe:A([1.0,1.75,9.3],[.1,2.25,8.5],[0,2.35,.3],[-.02,2.4,.3],37,[-.2,2,1.4],.75)};
-  return(now,t,T0,TW,END,on)=>{
-    let k='idle',a=0,b=1;if(on){const q=[['entra',0,1.45],['saluda',1.45,T0-.95],['agarra',T0-.95,T0+.6],['filo',T0+.6,T0+1.8],['emocion',T0+1.8,T0+4.4],['suspenso',T0+4.4,TW],['golpe',TW,TW+.5],['regalo',TW+.5,TW+2.05],['heroe',TW+2.05,END+1]];for(const x of q)if(t>=x[1])[k,a,b]=x}
-    const s=L[k],u=on?cl((t-a)/(b-a),0,1):0,e=k==='golpe'||k==='heroe'||k==='regalo'?1-(1-u)**3:k==='suspenso'?u*u*(3-2*u):u,tr=t-T0,tw=t-TW;
+  // Cada toma tiene varias versiones; en cada giro se combinan distinto (ver VARIA)
+  const eje=[0,3.62,.3],L={idle:[A([.25,3.1,12.6],[.25,3.1,12.6],[.05,3.0,0],[.05,3.0,0],33,[0,3,.5],.5)],
+    entra:[A([3.4,.75,9.6],[1.3,2.3,9.4],[-.1,2.5,0],[0,3.05,0],38,[-.6,2.6,.8],.8,.05),A([-3.4,1.0,9.2],[-1.0,2.4,9.4],[.1,2.6,0],[0,3.05,0],38,[-.6,2.6,.8],.8,-.05),A([.2,4.6,7.4],[.2,3.1,9.7],[0,3.3,0],[0,3.05,0],38,[-.3,2.8,.6],.7)],
+    saluda:[A([-.2,2.62,4.7],[-.62,2.68,3.75],[-.92,2.44,.8],[-.93,2.53,.8],21,cara,1.3),A([-2.35,2.55,4.2],[-1.75,2.64,3.6],[-1.0,2.44,.8],[-.98,2.53,.8],22,cara,1.3),A([-.9,2.0,5.2],[-.85,2.25,4.5],[-.94,2.28,.8],[-.94,2.38,.8],25,cara,1.2)],
+    agarra:[A([1.35,1.35,4.4],[.85,1.6,3.7],[-.62,2.4,.4],[-.66,2.50,.35],36,[-.85,2.55,.7],1.1,-.07),A([-.5,2.2,6.6],[-.4,2.4,5.6],[-.45,2.65,.3],[-.4,2.75,.3],35,[-.85,2.55,.7],1.0),A([-2.6,1.7,4.3],[-2.2,2.0,3.9],[-.7,2.55,.4],[-.6,2.65,.35],38,[-.85,2.55,.7],1.1,.06)],
+    giro:[A([2.55,4.5,1.75],[2.25,3.0,1.55],[.35,3.75,0],[.45,3.55,0],46,flecha,1.5,.12),A([.1,3.9,5.4],[.1,3.8,3.6],[.1,3.8,0],[.1,3.75,0],33,eje,.9,.5),A([-1.0,1.5,3.6],[-.2,1.7,3.3],[.15,3.7,0],[.2,3.8,0],54,eje,.9,.14)],
+    emocion:[A([.35,2.2,4.3],[-.05,2.45,3.55],[-.84,2.44,.6],[-.88,2.50,.7],23,cara,1.7,-.03),A([-2.3,2.35,4.0],[-1.9,2.5,3.5],[-1.0,2.42,.6],[-.97,2.48,.7],24,cara,1.7,.03),A([-1.7,2.0,6.0],[-1.45,2.2,5.3],[-.6,2.6,.4],[-.65,2.65,.4],32,cara,1.2)],
+    suspenso:[A([.9,3.45,5.8],[1.3,3.62,3.7],[.62,3.62,0],[1.06,3.62,.1],30,flecha,1.7),A([2.3,2.5,5.0],[1.8,3.3,3.4],[.75,3.6,0],[1.08,3.62,.1],31,flecha,1.6,-.07),A([.4,5.0,5.2],[1.15,4.0,3.7],[.55,3.62,0],[1.04,3.62,.1],31,flecha,1.6,.05)],
+    golpe:[A([.9,1.0,7.2],[.7,.9,8.4],[-.1,2.9,0],[-.1,2.7,0],42,[-.5,2.6,.6],.5,.04),A([-1.4,1.2,7.4],[-1.2,1.1,8.4],[-.1,2.8,0],[-.1,2.7,0],42,[-.5,2.6,.6],.5,-.04)],
+    fiesta:[A([-.2,1.9,5.6],[-.5,2.1,5.0],[-.92,2.38,.6],[-.94,2.42,.6],33,cara,1.1),A([-2.4,1.8,5.3],[-1.9,2.0,5.0],[-.95,2.38,.6],[-.94,2.42,.6],34,cara,1.1,.04)],
+    regalo:[A([2.5,.75,6.4],[1.75,1.25,5.6],[.75,1.15,1.5],[.66,1.32,1.6],35,premio,1.5,-.04),A([-.9,1.4,6.2],[-.1,1.6,5.7],[.72,1.2,1.5],[.62,1.34,1.6],34,premio,1.5,.04),A([.8,2.7,6.3],[.7,1.9,5.8],[.68,1.15,1.5],[.64,1.32,1.6],34,premio,1.5)],
+    heroe:[A([1.0,1.75,9.3],[.1,2.25,8.5],[0,2.35,.3],[-.02,2.4,.3],37,[-.2,2,1.4],.75),A([-2.4,1.9,8.9],[-1.2,2.25,8.7],[0,2.35,.3],[0,2.4,.3],37,[-.2,2,1.4],.75),A([.2,3.9,8.8],[.1,2.5,8.6],[0,2.45,.3],[-.02,2.4,.3],37,[-.2,2,1.4],.75)]};
+  const nada={};
+  return(now,t,T0,TW,END,on,va=nada)=>{
+    let k='idle',a=0,b=1,n=0;if(on){const g=va.giro||0,q=[['entra',0,1.45,va.entra],['saluda',1.45,T0-.95,va.saluda],['agarra',T0-.95,T0+.6,va.agarra],['giro',T0+.6,T0+1.8,g],['emocion',T0+1.8,T0+4.4,va.emocion],['suspenso',T0+4.4,TW,va.suspenso],
+      ...(va.final===1?[['fiesta',TW,TW+1.25,va.fiesta],['regalo',TW+1.25,TW+2.7,va.regalo],['heroe',TW+2.7,END+1,va.heroe]]:va.final===2?[['golpe',TW,TW+.45,va.golpe],['heroe',TW+.45,END+1,va.heroe]]:[['golpe',TW,TW+.5,va.golpe],['regalo',TW+.5,TW+2.05,va.regalo],['heroe',TW+2.05,END+1,va.heroe]])];for(const x of q)if(t>=x[1])[k,a,b,n=0]=x}
+    const s=L[k][n||0]||L[k][0],u=on?cl((t-a)/(b-a),0,1):0,e=k==='golpe'||k==='heroe'||k==='regalo'||k==='fiesta'?1-(1-u)**3:k==='suspenso'?u*u*(3-2*u):u,tr=t-T0,tw=t-TW;
     p.lerpVectors(s.a,s.b,e);m.lerpVectors(s.c,s.d,e);
-    const mano=on?.012:.02,gol=on?(tr>0?.11*Math.exp(-tr*5):0)+(tw>0?.2*Math.exp(-tw*7):0)+(k==='filo'?.022:0):0; // cámara en mano y temblor en los golpes
+    const mano=on?.012:.02,gol=on?(tr>0?.11*Math.exp(-tr*5):0)+(tw>0?.2*Math.exp(-tw*7):0)+(k==='giro'?.022:0):0; // cámara en mano y temblor en los golpes
     p.x+=mano*(Math.sin(now*1.1)+.6*Math.sin(now*2.3+1))+gol*Math.sin(now*71);p.y+=mano*(Math.sin(now*1.4+2)+.5*Math.sin(now*2.9))+gol*Math.sin(now*83+1);if(!on)p.x+=.35*Math.sin(now*.3);
     cam.position.copy(p);cam.fov=s.v-(k==='saluda'?1.5*u:0);cam.up.set(Math.sin(s.giro*(1-.5*e)),Math.cos(s.giro*(1-.5*e)),0);cam.lookAt(m);cam.updateProjectionMatrix();f.copy(s.foco);
     return{plano:k,u,foco:f.distanceTo(p),ap:s.ap,golpe:tw>0?Math.exp(-tw*9):0,zoom:(tr>0?.5*Math.exp(-tr*6):0)+(tw>0?.8*Math.exp(-tw*6):0)}}}
