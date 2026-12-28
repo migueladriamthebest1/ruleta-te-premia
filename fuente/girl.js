@@ -43,29 +43,43 @@ export async function makeGirl(logo){
   const torso=new T.Group;torso.position.y=1.2;g.add(torso);const head=new T.Object3D,tail=new T.Object3D,brazo={};
   const q1=Q(),q2=Q(),q3=Q(),E=new T.Euler,M=new T.Matrix4,ax=V(),a=V(),b=V(),c=V(),e=V(),d=V(),p=V(),S=V(),t=V(),lk=V();
   const giraA=(n,x,y,z)=>B[n].quaternion.setFromEuler(E.set(x,y,z)),marco=(o,X,Y)=>{b.copy(Y).addScaledVector(X,-Y.dot(X)).normalize();c.crossVectors(X,b);return o.setFromRotationMatrix(M.makeBasis(X,b,c))};
-  const dedos=(l,k,ab)=>{const s=l==='l'?1:-1;['index','middle','ring','pinky'].forEach((f,i)=>{const z=-s*(k*(1+.12*i));giraA(`${f}_01_${l}`,0,-s*ab*(1.5-i)*.10,z*.75);giraA(`${f}_02_${l}`,0,0,z);giraA(`${f}_03_${l}`,0,0,z*.7)});giraA(`thumb_02_${l}`,0,-s*k*.25,-s*k*.15);giraA(`thumb_03_${l}`,0,-s*k*.3,0)};
+  // k: qué tan cerrada · m: -1 pulgar arriba, 1 señala con el índice, 2 victoria
+  const dedos=(l,k,ab,m=0)=>{const s=l==='l'?1:-1,up=cl(-m,0,1),ix=cl(m,0,1),me=cl(m-1,0,1);['index','middle','ring','pinky'].forEach((f,i)=>{const q=i===0?mix(k,.04,ix):i===1?mix(mix(k,.98,ix),.04,me):mix(k,.98,ix),k0=Math.max(q,.98*up),kk=k0*(1+.95*sm01(k0,.70,.95)),z=-s*(kk*(1+.12*i)),sep=me*(i===0?.16:i===1?-.10:0);giraA(`${f}_01_${l}`,0,-s*(ab*(1.5-i)*.10+sep),z*.75);giraA(`${f}_02_${l}`,0,0,z);giraA(`${f}_03_${l}`,0,0,z*.7)});const tk=mix(k,.9,ix)*(1-up),pu_=sm01(k,.70,.95)*(1-up);giraA(`thumb_01_${l}`,1.1*Math.max(ix,pu_),s*.6*Math.max(ix,pu_),0);giraA(`thumb_02_${l}`,0,-s*tk*mix(.25,.6,Math.max(ix,pu_)),-s*tk*.15);giraA(`thumb_03_${l}`,0,-s*tk*mix(.3,.6,Math.max(ix,pu_)),0)};
   // cuánto hay que correr un punto para que quede fuera del torso (óvalo que cambia con la altura) o de la cabeza
-  const PF=[[.55,.185,.150,.030],[.80,.190,.150,.030],[.92,.165,.140,.035],[1.02,.150,.135,.035],[1.12,.155,.150,.040],[1.20,.155,.140,.035],[1.27,.120,.100,.015],[1.34,.060,.065,.010]],E3=V(),libre=(q,r,s)=>{E3.set(0,0,0);if(q.y>1.36){const c=V(0,1.47,.045).sub(q).negate(),l=c.length(),m=.118+r;if(l<m)E3.copy(c).multiplyScalar((m-l)/Math.max(l,1e-4));return}
-    let i=0;while(i<PF.length-2&&q.y>PF[i+1][0])i++;const A=PF[i],B=PF[i+1],u=cl((q.y-A[0])/(B[0]-A[0]),0,1),rx=mix(A[1],B[1],u)+r,rz=mix(A[2],B[2],u)+r,z=q.z-mix(A[3],B[3],u),k=Math.hypot(q.x/rx,z/rz);if(k<1){const f=1/Math.max(k,.15)-1;E3.set(q.x*f,0,z*f);if(z>-.02&&E3.z<0)E3.z=0;if(E3.x*s<0)E3.x*=.2}};
+  const EJ=[0,0,0,0],ejeX=y=>mix(EJ[0],EJ[1],cl((y-.92)/.33,0,1.15)),ejeZ=y=>mix(EJ[2],EJ[3],cl((y-.92)/.33,0,1.15)); // el tronco se inclina: el óvalo va con él
+  const PF=[[.55,.214,.152,.045],[.80,.210,.155,.035],[.92,.186,.142,.035],[1.02,.150,.135,.035],[1.12,.155,.150,.040],[1.20,.155,.140,.035],[1.27,.120,.100,.015],[1.34,.060,.065,.010]],E3=V(),libre=(q,r,s)=>{E3.set(0,0,0);if(q.y>1.36){const c=V(0,1.47,.045).sub(q).negate(),l=c.length(),m=.118+r;if(l<m)E3.copy(c).multiplyScalar((m-l)/Math.max(l,1e-4));return}
+    let i=0;while(i<PF.length-2&&q.y>PF[i+1][0])i++;const A=PF[i],B=PF[i+1],u=cl((q.y-A[0])/(B[0]-A[0]),0,1),rx=mix(A[1],B[1],u)+r,rz=mix(A[2],B[2],u)+r,z=q.z-mix(A[3],B[3],u)-ejeZ(q.y),X_=q.x-ejeX(q.y),k=Math.cbrt(Math.abs(X_/rx)**3+Math.abs(z/rz)**3);if(k<1){const f=1/Math.max(k,.15)-1;E3.set(X_*f,0,z*f);if(z>-.02&&E3.z<0)E3.z=0;if(E3.x*s<0)E3.x*=.2}};
   // brazo por metas: muñeca en t, codo hacia pole, palma mirando a pal
-  function mueve(l){const o=brazo[l];if(!o)return;const s=l==='l'?1:-1,up=B['upperarm_'+l],lo=B['lowerarm_'+l],ha=B['hand_'+l],L1=Math.abs(lo.position.x),L2=Math.abs(ha.position.x);
-    t.copy(o.t).applyMatrix4(torso.matrix).divideScalar(ESC); // meta en metros del cuerpo
-    cu.updateWorldMatrix(false,false);up.parent.updateWorldMatrix(true,false);M.copy(cu.matrixWorld).invert().multiply(up.parent.matrixWorld);S.copy(up.position).applyMatrix4(M);q1.setFromRotationMatrix(M);M.extractRotation(M);q1.setFromRotationMatrix(M);
-    // el brazo no atraviesa el cuerpo ni la cabeza: se empuja la meta y se abre el codo
-    const PL=V().copy(o.pole);for(let it=0;it<4;it++){d.copy(t).sub(S);const D=Math.min(d.length(),(L1+L2)*.994);d.normalize();const x=(L1*L1-L2*L2+D*D)/(2*D),h=Math.sqrt(Math.max(0,L1*L1-x*x));p.copy(PL).addScaledVector(d,-PL.dot(d)).normalize();e.copy(S).addScaledVector(d,x).addScaledVector(p,h);
-      libre(e,.052,s);if(E3.lengthSq()>1e-9)PL.addScaledVector(E3,9);const w=V().copy(S).addScaledVector(d,D);for(const[k,r_]of[[.35,.040],[.7,.036],[1,.032],[1.22,.024]]){a.copy(e).lerp(w,k);libre(a,r_,s);if(E3.lengthSq()>1e-9)t.addScaledVector(E3,.75)}}
-    o.pl=PL;
-    d.copy(t).sub(S);const D=Math.min(d.length(),(L1+L2)*.994);d.normalize();const x=(L1*L1-L2*L2+D*D)/(2*D),h=Math.sqrt(Math.max(0,L1*L1-x*x));p.copy(PL).addScaledVector(d,-PL.dot(d)).normalize();e.copy(S).addScaledVector(d,x).addScaledVector(p,h);
+  // 1) dónde quedan codo y muñeca sin tocar el cuerpo ni la cabeza; 2) las dos manos se apartan entre sí; 3) se giran los huesos
+  const codo=m=>{const d=V().copy(m.t).sub(m.S),D=Math.min(d.length(),(m.L1+m.L2)*.994);d.normalize();const x=(m.L1*m.L1-m.L2*m.L2+D*D)/(2*D),h=Math.sqrt(Math.max(0,m.L1*m.L1-x*x)),p=V().copy(m.PL).addScaledVector(d,-m.PL.dot(d)).normalize();m.p=p;m.e=V().copy(m.S).addScaledVector(d,x).addScaledVector(p,h);m.w=V().copy(m.S).addScaledVector(d,D);m.f=V().copy(m.w).sub(m.e).normalize();
+    // la muñeca se dobla para que la palma mire a donde debe (como al juntar las palmas)
+    const n=V().copy(m.o.pal).normalize(),c_=cl(n.dot(m.f),-1,1);m.th=cl(-Math.asin(c_)*.85,-.85,.6)*(1-.65*sm01(m.o.cur,.45,.75));n.addScaledVector(m.f,-c_);if(n.lengthSq()<1e-4)m.th=0;else n.normalize();m.h=V().copy(m.f).multiplyScalar(Math.cos(m.th)).addScaledVector(n,Math.sin(m.th))};
+  const aparta=(m,n)=>{for(let it=0;it<n;it++){{const q=V().copy(m.t).sub(m.S),D=q.length();if(D<.27)m.t.add(V(m.s*.55,0,.84).multiplyScalar((.27-D)*.8))} // la mano no pasa pegada al hombro: hace un arco
+      codo(m);
+      a.copy(m.S).lerp(m.e,.62);libre(a,.046,m.s);if(E3.lengthSq()>1e-9)m.PL.addScaledVector(E3,7);
+      libre(m.e,.056,m.s);if(E3.lengthSq()>1e-9)m.PL.addScaledVector(E3,9);
+      const pu=1-.55*Math.min(1,m.o.cur)*(1-cl(m.o.modo,0,1));for(const[k,r_]of[[.2,.054],[.45,.050],[.72,.045],[1,.038],[1.25,.032],[1+.75*pu,.022]]){if(k<=1)a.copy(m.e).lerp(m.w,k);else a.copy(m.w).addScaledVector(m.h,(k-1)*m.L2);libre(a,r_,m.s);if(E3.lengthSq()>1e-9)m.t.addScaledVector(E3,.75)}}codo(m)};
+  function meta(l){const o=brazo[l];if(!o)return null;const up=B['upperarm_'+l],lo=B['lowerarm_'+l],ha=B['hand_'+l],m={o,l,s:l==='l'?1:-1,L1:Math.abs(lo.position.x),L2:Math.abs(ha.position.x),t:V().copy(o.t).applyMatrix4(torso.matrix).divideScalar(ESC),PL:V().copy(o.pole)};
+    cu.updateWorldMatrix(false,false);up.parent.updateWorldMatrix(true,false);M.copy(cu.matrixWorld).invert().multiply(up.parent.matrixWorld);m.S=V().copy(up.position).applyMatrix4(M);M.extractRotation(M);m.q=Q().setFromRotationMatrix(M);aparta(m,8);return m}
+  // puntos más cercanos entre dos tramos
+  const cerca=(p1,q1_,p2,q2_)=>{const d1=V().copy(q1_).sub(p1),d2=V().copy(q2_).sub(p2),r=V().copy(p1).sub(p2),A=d1.dot(d1),E=d2.dot(d2),F=d2.dot(r),C=d1.dot(r),b_=d1.dot(d2),de=A*E-b_*b_;let u=de>1e-9?cl((b_*F-C*E)/de,0,1):.5,v=(b_*u+F)/E;if(v<0){v=0;u=cl(-C/A,0,1)}else if(v>1){v=1;u=cl((b_-C)/A,0,1)}return[V().copy(p1).addScaledVector(d1,u),V().copy(p2).addScaledVector(d2,v),u,v]};
+  const separa=(x,y)=>{if(!x||!y)return;for(let it=0;it<6;it++){const L_=m=>.165*(1-.5*Math.min(1,m.o.cur)*(1-cl(m.o.modo,0,1))),q=(m,k)=>V().copy(m.w).addScaledVector(m.h,L_(m)*k),fr=sm01(-(x.o.pal.dot(y.o.pal)/(x.o.pal.length()*y.o.pal.length())),.35,.9);let mv=0;
+      for(const[a1,a2,b1,b2,m_]of[[x.w,q(x,1),y.w,q(y,1),mix(.070,.044,fr)],[x.e,x.w,y.w,q(y,1),.070],[x.w,q(x,1),y.e,y.w,.070],[x.e,x.w,y.e,y.w,.078]]){const[c1,c2]=cerca(a1,a2,b1,b2),n=V().copy(c1).sub(c2),d=n.length();if(d>=m_)continue;if(d<1e-4)n.set(x.s,0,0);else n.divideScalar(d);
+        // si ya se cruzaron, cada mano vuelve a su lado
+        if(n.x*x.s<0){n.x=-n.x}n.x+=x.s*.35;n.normalize();const h=(m_-d)*.62;x.t.addScaledVector(n,h);y.t.addScaledVector(n,-h);mv=1}
+      if(!mv)break;aparta(x,2);aparta(y,2)}};
+  const sm01=(v,a_,b_)=>{v=cl((v-a_)/(b_-a_),0,1);return v*v*(3-2*v)};
+  function gira(m){if(!m)return;const{o,l,s,S:S0,e:e0,w:w0,p:p0}=m,up=B['upperarm_'+l],lo=B['lowerarm_'+l],ha=B['hand_'+l];q1.copy(m.q);S.copy(S0);e.copy(e0);p.copy(p0);
     // marco en reposo: eje del brazo ±X, codo hacia -Z
     const r=marco(Q(),V(s,0,0),V(0,0,-1)).invert();a.copy(e).sub(S).normalize();const QU=marco(Q(),a,p).multiply(r);
-    const f=V().copy(S).addScaledVector(d,D).sub(e).normalize(),QL=marco(Q(),f,p).multiply(r);
+    const f=V().copy(m.f),QL=marco(Q(),f,p).multiply(r);
     // giro de la palma: en reposo mira hacia abajo
     const n0=V(0,-1,0).applyQuaternion(QL),n1=o.pal.clone().addScaledVector(f,-o.pal.dot(f)).normalize();let g_=Math.atan2(c.crossVectors(n0,n1).dot(f),n0.dot(n1));if(o.g!=null){if(g_-o.g>Math.PI)g_-=Math.PI*2;else if(g_-o.g<-Math.PI)g_+=Math.PI*2}g_=cl(g_,-1.9,1.9);memo[l]=g_;
     const mu=q2.setFromAxisAngle(f,g_*.55).clone().multiply(QL),ma=q3.setFromAxisAngle(f,g_).clone().multiply(QL);
-    if(o.dobla){const k=V().crossVectors(f,n1);ma.premultiply(q3.setFromAxisAngle(k,o.dobla))}
-    up.quaternion.copy(q1.invert()).multiply(QU);lo.quaternion.copy(QU).invert().multiply(mu);ha.quaternion.copy(mu).invert().multiply(ma);dedos(l,o.cur,o.abr)}
+    o.dobla=m.th;if(o.dobla){const k=V().crossVectors(f,n1);ma.premultiply(q3.setFromAxisAngle(k,o.dobla))}
+    up.quaternion.copy(q1.invert()).multiply(QU);lo.quaternion.copy(QU).invert().multiply(mu);ha.quaternion.copy(mu).invert().multiply(ma);dedos(l,o.cur,o.abr,o.modo)}
   const J={};H.gestos.forEach((n,i)=>J[n]=i);const pone=(n,v)=>caras.forEach(c=>c[J[n]]=v);
-  const memo={},guarda=l=>(m,pole,pal,cur=.22,abr=.5,dobla=0)=>{brazo[l]={g:memo[l],t:m.clone(),pole:pole.clone(),pal:pal.clone(),cur,abr,dobla}};
+  const memo={},guarda=l=>(m,pole,pal,cur=.22,abr=.5,modo=0)=>{brazo[l]={g:memo[l],t:m.clone(),pole:pole.clone(),pal:pal.clone(),cur,abr,modo,dobla:0}};
   return{ligero,g,torso,head,tail,faces:Object.values(X),L:guarda('r'),R:guarda('l'),
     // labios: aa,ee,ih,oh,ou de 0 a 1 · par: párpado · son: sonrisa · mira: punto del mundo
     gesto(par,boca,son,mira,ceja=0,ap=0,man=0){pone('mandi',man);
@@ -74,6 +88,6 @@ export async function makeGirl(logo){
       // apoyo en una pierna, la otra suelta
       giraA('thigh_l',-.02,0,-.135);giraA('calf_l',.03,0,.02);giraA('foot_l',-.01,.10,.08);giraA('thigh_r',-.20,-.05,.03);giraA('calf_r',.34,0,.03);giraA('foot_r',-.13,-.25,-.09);
       const h=head.rotation;giraA('neck_01',h.x*.4,h.y*.4,h.z*.4+.01);giraA('head',h.x*.6,h.y*.6,h.z*.6);
-      g.updateWorldMatrix(true,false);cu.updateMatrixWorld(true);mueve('l');mueve('r');
+      g.updateWorldMatrix(true,false);cu.updateMatrixWorld(true);{const P0=V(),P1=V();cu.updateWorldMatrix(true,true);B.pelvis.getWorldPosition(P0);B.spine_03.getWorldPosition(P1);cu.worldToLocal(P0);cu.worldToLocal(P1);EJ[0]=P0.x-W0.pelvis.x;EJ[1]=P1.x-W0.spine_03.x;EJ[2]=P0.z-W0.pelvis.z;EJ[3]=P1.z-W0.spine_03.z;const x=meta('l'),y=meta('r');separa(x,y);gira(x);gira(y)}
       const o=B.eye_l.parent;o.updateWorldMatrix(true,false);lk.copy(mira);o.worldToLocal(lk);for(const n of['eye_l','eye_r']){const P=B[n].position;B[n].rotation.set(cl(-Math.atan2(lk.y-P.y,Math.hypot(lk.x-P.x,lk.z-P.z)),-.22,.22),cl(Math.atan2(lk.x-P.x,lk.z-P.z),-.30,.30),0)}
       cu.updateMatrixWorld(true)}}}
