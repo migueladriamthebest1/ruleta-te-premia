@@ -5,7 +5,7 @@ import {LOW} from './prizes.js';
 import {relieve} from './cine.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z),cl=T.MathUtils.clamp,mix=T.MathUtils.lerp,Q=()=>new T.Quaternion,ESC=1.6;
 async function cargar(){
-  const r=await fetch('chica.bin?v=10');if(!r.ok)throw Error('chica');const b=await r.arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n,G={},lin=new Uint16Array(256);for(let i=0;i<256;i++){const c=i/255;lin[i]=(c<=.04045?c/12.92:((c+.055)/1.055)**2.4)*65535}
+  const r=await fetch('chica.bin?v=11');if(!r.ok)throw Error('chica');const b=await r.arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n,G={},lin=new Uint16Array(256);for(let i=0;i<256;i++){const c=i/255;lin[i]=(c<=.04045?c/12.92:((c+.055)/1.055)**2.4)*65535}
   for(const k in h){if(k==='_')continue;const e=h[k],g=new T.BufferGeometry,q=new Uint16Array(b,o+e.p,e.n*3),P=new Float32Array(e.n*3);for(let i=0;i<P.length;i++)P[i]=e.lo[i%3]+q[i]/65535*e.e[i%3];g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(b,o+e.no,e.n*4),4,true));
     if(e.c!=null){const c=new Uint8Array(b,o+e.c,e.n*4),L=new Uint16Array(e.n*4);for(let i=0;i<L.length;i++)L[i]=i%4===3?65535:lin[c[i]];g.setAttribute('color',new T.BufferAttribute(L,4,true))}
     if(e.g!=null)g.setAttribute('hebra',new T.BufferAttribute(new Int8Array(b,o+e.g,e.n*4),4,true));
@@ -15,9 +15,9 @@ async function cargar(){
     if(e.m){g.morphAttributes.position=e.m.map(m=>{const D=new Float32Array(e.n*3);if(m>=0){const q=new Int16Array(b,o+m,e.n*3);for(let i=0;i<D.length;i++)D[i]=q[i]/32767*e.ms}return new T.BufferAttribute(D,3)});g.morphTargetsRelative=true}
     G[k]=g}
   return[G,h._]}
-const tex=(f,al)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.premultiplyAlpha=false;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+(al?'.webp':'.jpg')+'?v=10'});
+const tex=(f,al)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.premultiplyAlpha=false;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+(al?'.webp':'.jpg')+'?v=11'});
 export async function makeGirl(logo){
-  const nom=['piel','polo','jean','zapa','ojos','dien','leng'],nal=['pest','ceja','pelo'],[[G,H],...ts]=await Promise.all([cargar(),...nom.map(f=>tex(f)),...nal.map(f=>tex(f,1))]),X={};[...nom,...nal].forEach((k,i)=>X[k]=ts[i]);
+  const nom=['piel','polo','jean','zapa','ojos','dien','leng'],nal=['pest','ceja','pelo','icom'],[[G,H],...ts]=await Promise.all([cargar(),...nom.map(f=>tex(f)),...nal.map(f=>tex(f,1))]),X={};[...nom,...nal].forEach((k,i)=>X[k]=ts[i]);
   const g=new T.Group,cu=new T.Group;cu.scale.setScalar(ESC);g.add(cu);
   // ---- huesos ----
   const B={},W0={},bs=H.huesos.map(([n,p,x,y,z])=>{const b=new T.Bone;b.name=n;B[n]=b;W0[n]=V(x,y,z);return b});H.huesos.forEach(([n,p],i)=>{const q=W0[n];if(p<0){bs[i].position.copy(q);cu.add(bs[i])}else{bs[i].position.copy(q).sub(W0[H.huesos[p][0]]);bs[p].add(bs[i])}});
@@ -29,10 +29,10 @@ export async function makeGirl(logo){
   piel.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>',T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','float nl=dot(geometryNormal,directLight.direction);vec3 w=vec3(.34,.15,.10);vec3 irradiance=clamp((nl+w)/((1.+w)*(1.+w)),0.,1.)*1.08*directLight.color;').replace('reflectedLight.directSpecular += irradiance *','reflectedLight.directSpecular += dotNL * directLight.color *')).replace('#include <opaque_fragment>','{float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.2);outgoingLight+=diffuseColor.rgb*vec3(1.,.80,.70)*f*.22+diffuseColor.rgb*vec3(.13,.11,.105);}\n#include <opaque_fragment>')};
   const borde=(m,c,k)=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`{float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=(diffuseColor.rgb*.8+vec3(${c}))*f*${k};}\n#include <opaque_fragment>`)};return m};
   const pique=relieve(64,(x,y)=>{const a=(x*4)%1-.5,b=(y*4+(Math.floor(x*4)%2)*.5)%1-.5;return Math.max(0,1-(a*a+b*b)*5)},1.0,46,46),sarga=relieve(64,(x,y)=>.5+.5*Math.sin((x*8+y*8)*6.283),.7,60,60);
-  pon('piel',piel);pon('polo',borde(new T.MeshStandardMaterial({map:X.polo,vertexColors:true,roughness:.84,normalMap:pique,normalScale:new T.Vector2(.55,.55),side:T.DoubleSide}),'.02,.04,.10','.40'));
-  pon('jean',borde(new T.MeshStandardMaterial({map:X.jean,vertexColors:true,roughness:.88,normalMap:sarga,normalScale:new T.Vector2(.3,.3)}),'.02,.03,.06','.35'));pon('zapa',new T.MeshStandardMaterial({map:X.zapa,vertexColors:true,roughness:.55}));
-  pon('logo',new T.MeshStandardMaterial({map:logo.white,transparent:true,roughness:.75,polygonOffset:true,polygonOffsetFactor:-2}),false);
-  pon('ojos',new T.MeshStandardMaterial({map:X.ojos,roughness:.10}),false);pon('dien',new T.MeshStandardMaterial({map:X.dien,color:0xf2ece6,roughness:.28}),false);pon('leng',new T.MeshStandardMaterial({map:X.leng,color:0xd87a78,roughness:.4}),false);
+  pon('piel',piel);pon('polo',borde(new T.MeshStandardMaterial({map:X.polo,vertexColors:true,roughness:.80,normalMap:sarga,normalScale:new T.Vector2(.09,.09),side:T.DoubleSide}),'.03,.04,.05','.22'));
+  pon('jean',borde(new T.MeshStandardMaterial({map:X.jean,vertexColors:true,roughness:.88,normalMap:sarga,normalScale:new T.Vector2(.09,.09),side:T.DoubleSide}),'.03,.04,.05','.22'));pon('zapa',new T.MeshStandardMaterial({map:X.zapa,vertexColors:true,roughness:.55}));
+  pon('icom',new T.MeshStandardMaterial({map:X.icom,transparent:true,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2}),false);pon('logo',new T.MeshStandardMaterial({map:logo.color,transparent:true,roughness:.75,polygonOffset:true,polygonOffsetFactor:-2}),false);
+  pon('ojos',new T.MeshStandardMaterial({map:X.ojos,roughness:.10}),false);pon('dien',new T.MeshStandardMaterial({map:X.dien,color:0xf2ece6,roughness:.28}),false);pon('leng',new T.MeshStandardMaterial({map:X.leng,color:0x8a4244,roughness:.45}),false);
   pon('pest',new T.MeshStandardMaterial({map:X.pest,color:0x1a100c,roughness:.6,transparent:true,depthWrite:false,side:T.DoubleSide}),false).renderOrder=2;pon('ceja',new T.MeshStandardMaterial({map:X.ceja,color:0x9a8070,roughness:.8,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),false).renderOrder=2;
   // pelo: brillo a lo largo de cada hebra (Kajiya-Kay), con dos reflejos
   const pelo=new T.MeshStandardMaterial({map:X.pelo,color:new T.Color(1.75,1.6,1.5),vertexColors:true,roughness:.62,alphaTest:.16,alphaToCoverage:true,side:T.DoubleSide});
@@ -61,7 +61,7 @@ export async function makeGirl(logo){
   const guarda=l=>(m,pole,pal,cur=.22,abr=.5,dobla=0)=>{brazo[l]={t:m.clone(),pole:pole.clone(),pal:pal.clone(),cur,abr,dobla}};
   return{ligero,g,torso,head,tail,faces:Object.values(X),L:guarda('r'),R:guarda('l'),
     // labios: aa,ee,ih,oh,ou de 0 a 1 · par: párpado · son: sonrisa · mira: punto del mundo
-    gesto(par,boca,son,mira,ceja=0,ap=0){
+    gesto(par,boca,son,mira,ceja=0,ap=0,man=0){pone('mandi',man);
       pone('blink',par*1.22);['aa','ee','ih','oh','ou'].forEach((n,i)=>pone(n,boca[i]));pone('smile',son);pone('cejas',ceja);pone('aprieta',ap);pone('abre',.10*(1-par));
       torso.updateMatrix();const r=torso.rotation;giraA('pelvis',0,0,.035-r.z*.12);giraA('spine_01',.02+r.x*.3,r.y*.3,-.045+r.z*.4);giraA('spine_02',r.x*.35,r.y*.35,-.01+r.z*.4);giraA('spine_03',-.02+r.x*.35,r.y*.35,.02+r.z*.32);B.spine_03.scale.setScalar(1);
       // apoyo en una pierna, la otra suelta

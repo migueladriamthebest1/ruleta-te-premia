@@ -5,21 +5,30 @@ import bpy
 from mathutils.bvhtree import BVHTree
 import tex_r
 F=np.float32
+# el logo de ICOM va tal cual lo envió ella, recortado como un parche bordado
+ic=Image.open('/mnt/user-data/uploads/edf52465-image.jpg').convert('RGB').crop((2,112,398,296));ASP=ic.width/ic.height;ic=ic.resize((1024,int(1024/ASP)),Image.LANCZOS)
+from PIL import ImageDraw
+_m=Image.new('L',(ic.width*2,ic.height*2),0);ImageDraw.Draw(_m).rounded_rectangle((4,4,ic.width*2-5,ic.height*2-5),70,fill=255);ic.putalpha(_m.resize(ic.size,Image.LANCZOS));os.makedirs('../site/tex',exist_ok=True);ic.save('../site/tex/icom.webp',quality=94,exact=True)
 D,JN,wp,par=pickle.load(open('real.pkl','rb'))
 def ss(x,a,b):t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 P=D['pelo'];q=P['p'].reshape(-1,22,3,3)
 for _ in range(2):q[:,1:-1]=q[:,1:-1]*.5+(q[:,:-2]+q[:,2:])*.25
 P['p']=q.reshape(-1,3);wh=ss(P['p'][:,1],1.27,1.40);P['j']=np.repeat([[JN.index('head'),JN.index('spine_03'),0,0]],len(wh),0);P['w']=np.c_[wh,1-wh,wh*0,wh*0].astype(F)
 # logo en el pecho, pegado a la tela
-po=D['polo'];b=BVHTree.FromPolygons(po['p'].tolist(),po['t'].tolist());X=[];U=[];nx,ny=20,9;w=.092;h=w/2.45
-for j in range(ny):
-    for i in range(nx):
-        x=.040+w*i/(nx-1);y=1.170+h*(1-j/(ny-1));r=b.ray_cast((x,y,.5),(0,0,-1));X.append((x,y,r[0].z+.0014));U.append((i/(nx-1),1-j/(ny-1)))
-X=np.array(X,F);t=[]
-for j in range(ny-1):
-    for i in range(nx-1):a=j*nx+i;t+=[(a,a+nx,a+1),(a+1,a+nx,a+nx+1)]
-from scipy.spatial import cKDTree
-_,k=cKDTree(po['p']).query(X);D['logo']=dict(p=X,n=po['n'][k],t=np.array(t),u=np.array(U,F),j=po['j'][k],w=po['w'][k],m={})
+po=D['polo'];b=BVHTree.FromPolygons(po['p'].tolist(),po['t'].tolist());from scipy.spatial import cKDTree
+def parche(x0,yc,w,asp,off,abajo): # malla que copia la forma de la tela
+    X=[];U=[];nx,ny=24,12;h=w/asp
+    for j in range(ny):
+        for i in range(nx):
+            x=x0+w*i/(nx-1);y=yc+h*(.5-j/(ny-1));r=b.ray_cast((x,y,.5),(0,0,-1));X.append((x,y,r[0].z+off));v=j/(ny-1);U.append((i/(nx-1),v if abajo else 1-v))
+    X=np.array(X,F)
+    if abajo: # el bordado es una pieza firme: se alisa
+        Z=cv2.GaussianBlur(X[:,2].reshape(ny,nx),(0,0),3.4,borderType=cv2.BORDER_REPLICATE);Z+=max(0,(X[:,2].reshape(ny,nx)-Z).max());X[:,2]=Z.ravel()
+    t=[]
+    for j in range(ny-1):
+        for i in range(nx-1):a=j*nx+i;t+=[(a,a+nx,a+1),(a+1,a+nx,a+nx+1)]
+    _,k=cKDTree(po['p']).query(X);return dict(p=X,n=po['n'][k],t=np.array(t),u=np.array(U,F),j=po['j'][k],w=po['w'][k],m={})
+D['logo']=parche(.036,1.186,.088,2.436,.0016,False);D['icom']=parche(-.124,1.186,.088,ASP,.0012,True)
 # sombra de contacto horneada
 V=[];T=[];o=0
 for k in('piel','polo','jean','zapa'):V.append(D[k]['p']);T.append(D[k]['t']+o);o+=len(V[-1])
@@ -36,8 +45,8 @@ for k in('piel','polo','jean','zapa'):
     e=np.r_[d['t'][:,[0,1]],d['t'][:,[1,2]],d['t'][:,[2,0]]]
     for _ in range(2):z=a.copy();n_=np.ones(len(a));np.add.at(z,e[:,0],a[e[:,1]]);np.add.at(n_,e[:,0],1);a=z/n_
     a=np.clip(a,0,1)[:,None];tin=1-(1-a)*(np.array([.25,.46,.52]) if k=='piel' else np.array([.85,.85,.80]));d['c']=(d.get('c',np.ones((len(a),3)))*tin).astype(F)
-GE=['blink','aa','ee','ih','oh','ou','smile','cejas','aprieta','abre']
-MZ=dict(blink={'eyeBlinkLeft':1,'eyeBlinkRight':1},aa={'aa_02':1},ee={'ey_eh_uh_04':1},ih={'y_iy_ih_ix_06':1},oh={'ow_08':1},ou={'w_uw_07':1},smile={'mouthSmileLeft':1,'mouthSmileRight':1,'cheekSquintLeft':.6,'cheekSquintRight':.6},cejas={'browInnerUp':1,'browOuterUpLeft':.7,'browOuterUpRight':.7},aprieta={'mouthPressLeft':1,'mouthPressRight':1},abre={'eyeWideLeft':1,'eyeWideRight':1})
+GE=['blink','aa','ee','ih','oh','ou','smile','cejas','aprieta','abre','mandi']
+MZ=dict(blink={'eyeBlinkLeft':1,'eyeBlinkRight':1},aa={'aa_02':1},ee={'ey_eh_uh_04':1},ih={'y_iy_ih_ix_06':1},oh={'ow_08':1},ou={'w_uw_07':1},smile={'mouthSmileLeft':1,'mouthSmileRight':1,'cheekSquintLeft':.6,'cheekSquintRight':.6},cejas={'browInnerUp':1,'browOuterUpLeft':.7,'browOuterUpRight':.7},aprieta={'mouthPressLeft':1,'mouthPressRight':1},abre={'eyeWideLeft':1,'eyeWideRight':1},mandi={'jawOpen':1})
 B=b'';H={'_':{'huesos':[[n,JN.index(par[n]) if par[n] in JN else -1,*np.round(wp[n],5).tolist()] for n in JN],'gestos':GE}}
 def pon(a):
     global B

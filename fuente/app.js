@@ -114,14 +114,18 @@ async function boot(){
   // Cada letra tiene su forma de boca: [abre, estira, redondea]. Se reparten sobre la parte sonora de la voz.
   const BOCA={a:[.92,.25,0],e:[.55,.55,0],i:[.28,.85,0],o:[.60,0,.85],u:[.28,0,1],m:[0,.1,0],b:[0,.1,0],p:[0,.1,0],f:[.10,.3,0],v:[.04,.2,0],s:[.16,.5,0],z:[.16,.5,0],c:[.22,.3,0],t:[.20,.35,0],d:[.24,.3,0],n:[.22,.3,0],'ñ':[.22,.5,0],l:[.32,.3,0],r:[.28,.25,0],j:[.36,.2,0],g:[.32,.15,.1],k:[.30,.2,0],q:[.3,.2,0],x:[.24,.4,0],y:[.22,.6,0],w:[.24,0,.9]};
   const TX={_hola:'hola',_gracias:'gracias por tu pedido, vamos a girar la ruleta',_gira:'gira, gira, gira, que sera',_felic:'felicitaciones',_fin:'gracias por preferir droguerias los andes','_p-muestras':'te ganaste unas muestras','_p-lapicero':'te ganaste un lapicero','_p-obsequio':'te ganaste un obsequio sorpresa','_p-termo':'te ganaste un termo','_p-caramanola':'te ganaste una caramañola','_p-mug':'te ganaste un mug','_p-neceser':'te ganaste un neceser','_p-paraguas':'te ganaste un paraguas','_p-domicilio':'tu domicilio te sale gratis','_p-mayor':'el premio mayor es tuyo'};
+  const EQ={a:'a',e:'e',i:'i',o:'o',u:'u',m:'m',b:'m',p:'m',v:'m',f:'f',s:'s',z:'s',c:'s',j:'k',g:'k',k:'k',q:'k',y:'c',w:'u'};
   function labios(k,env){const L=[],s=(TX[k]||(k.endsWith('2')?'felicitaciones ':'hola ')+k.slice(0,-1)).replace(/g([ei])/g,'j$1').replace(/([qg])u(?=[ei])/g,'$1').replace(/ch|ll/g,'y').replace(/rr/g,'r').replace(/h/g,'');
     // las comas son pausas: cada trozo del texto cae en su trozo sonoro si el audio las tiene
     const on=env.map((v,i)=>Math.max(v,env[i-1]||0,env[i+1]||0)>.06),Z=[];let a=-1,c=0;for(let i=0;i<=on.length;i++){if(on[i]){if(a<0)a=i;c=0}else if(a>=0&&(++c>5||i===on.length)){Z.push([a,i-c+1]);a=-1;c=0}}
-    const tr=s.split(',').map(x=>[...x].filter(q=>BOCA[q])),peso=q=>'aeiou'.includes(q)?1.55:.8,K=[],reparte=(l,zs)=>{const tot=zs.reduce((n,z)=>n+z[1]-z[0],0),sum=l.reduce((n,q)=>n+peso(q),0);let w=0;for(const q of l){let m=(w+peso(q)/2)/sum*tot;w+=peso(q);for(const z of zs){const d=z[1]-z[0];if(m<=d){K.push([(z[0]+m)/50,...BOCA[q]]);break}m-=d}}};
+    const tr=s.split(',').map(x=>[...x].filter(q=>BOCA[q])),peso=q=>'aeiou'.includes(q)?1.55:.8,K=[],reparte=(l,zs)=>{const tot=zs.reduce((n,z)=>n+z[1]-z[0],0),sum=l.reduce((n,q)=>n+peso(q),0);let w=0;for(const q of l){let m=(w+peso(q)/2)/sum*tot;w+=peso(q);for(const z of zs){const d=z[1]-z[0];if(m<=d){{const c=(z[0]+m)*2,e=peso(q)/sum*tot;K.push([EQ[q]||'t',c-e,c+e])};break}m-=d}}};
     if(!Z.length)return K;if(tr.length>1&&Z.length>=tr.length){ // corta en los silencios más largos
       const h=Z.slice(1).map((z,i)=>[z[0]-Z[i][1],i+1]).sort((x,y)=>y[0]-x[0]).slice(0,tr.length-1).map(x=>x[1]).sort((x,y)=>x-y);let q=0;tr.forEach((l,i)=>{const f=h[i]??Z.length;reparte(l,Z.slice(q,f));q=f})}else reparte(tr.flat(),Z);return K}
-  const bk=[0,0,0,0,0],F3=[0,0,0];function forma(t){F3.fill(0);const s=SEG.find(s=>t>=s.at-.05&&t<s.at+s.d+.08);if(!s||!s.K||!s.K.length)return F3;const x=t-s.at+.03,K=s.K;let i=0;while(i<K.length-1&&K[i+1][0]<x)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],u=b===a?0:cl((x-a[0])/Math.max(.02,b[0]-a[0]),0,1),e=u*u*(3-2*u),j=Math.max(0,Math.floor(x*50)),so=Math.max(s.env[j]||0,s.env[j-2]||0,s.env[j+2]||0),v=cl(so*5,0,1)*(.62+.38*Math.min(1,so*1.5));
-    F3[0]=mix(a[1],b[1],e)*v;F3[1]=mix(a[2],b[2],e)*v;F3[2]=mix(a[3],b[3],e)*v;return F3}
+  // Forma de los labios por sonido: [aa, ee, ih, oh, ou, aprieta, mandíbula]
+  const LB={a:[.74,.10,0,0,0,0,.10],e:[.12,.95,.05,0,0,0,.05],i:[0,.12,.95,0,0,0,0],o:[0,0,0,1.2,.35,0,.05],u:[0,0,0,.15,1.3,0,0],m:[0,0,0,0,0,.85,0],f:[0,0,.22,0,0,.45,.0],t:[.05,.18,.38,0,0,0,.05],s:[0,.10,.62,0,0,0,0],c:[0,.05,.22,.10,.42,0,.02],k:[.26,.16,.08,0,0,0,.08]};
+  const bk=[0,0,0,0,0],F3=[0,0,0,0,0,0,0];function forma(t){F3.fill(0);const s=SEG.find(s=>t>=s.at-.08&&t<s.at+s.d+.10);if(!s||!s.K)return F3;const x=(t-s.at+.015)*100,R_=5.5;let W=0,ci=0;
+    for(const[q,a,b]of s.K){if(b<x-R_||a>x+R_)continue;const f=u=>{u=cl(u/R_,-1,1);return .5+.5*(u+Math.sin(Math.PI*u)/Math.PI)},w=f(b-x)-f(a-x),L=LB[q];W+=w;for(let i=0;i<7;i++)F3[i]+=w*L[i];if(q==='m'||q==='f'){const c=(a+b)/2,h=Math.max(1.2,(b-a)/2-1.6);ci=Math.max(ci,(q==='m'?1:.75)*cl(1-(Math.abs(x-c)-h)/2.4,0,1))}}
+    const E=s.env,j=Math.max(0,Math.floor(x/2)),so=Math.max(E[j]||0,E[j-1]||0,E[j+1]||0),v=.80+.30*Math.min(1,so*1.3);for(let i=0;i<7;i++)if(i!==5)F3[i]*=v*(1-ci);F3[5]=Math.max(F3[5],ci*.8);return F3}
   const speaking=t=>SEG.some(s=>t>=s.at&&t<s.at+s.d),mouth=t=>{const s=SEG.find(s=>t>=s.at&&t<s.at+s.d);if(!s)return 0;const x=(t-s.at)*50,i=Math.floor(x);return mix(s.env[i]||0,s.env[i+1]||0,x-i)};
   function frame(now){
     const t=run?now-run.t0:-1,on=!!run,wt=on?t-TW:-1;
@@ -150,7 +154,7 @@ async function boot(){
     const lv=on?mouth(t):0;G.head.rotation.x+=.05*lv*Math.sin(now*9);
     {const p=now%3.4,quieto=on&&(Math.abs(t-T0)<1||t>TW-1.2)&&wt<3.2,pes=quieto?0:Math.exp(-(((p-.09)/.052)**2)),fel=wt>0?sm(wt,0,.25)*(1-sm(wt,2.9,3.4)):0,sor=on&&wt<0?sm(t,T0+4.2,T0+5):0; // ojos y boca
     mira.copy(cam.position);if(on&&wt<0)mira.lerp(v2.set(WC.x+.9,WC.y+.1,.2),reach*(t<T0+1.7||t>T0+3.4?1:.0));else if(wt>.5&&wt<1.9)mira.lerp(hold.position,.8);mira.x+=.05*Math.sin(now*.9);
-    const f=on?forma(t):F3,h=on&&speaking(t)?1:0;const O=f[2],A=f[0],Ex=f[1];bk[0]=h?A*(1-O)*(1-Ex*.55)*.95:fel*.34;bk[1]=h?A*Ex*(1-O)*1.0:.38*(1-fel*.5);bk[2]=h?Ex*(1-A)*(1-O)*.55:0;bk[3]=h?O*A*1.25:0;bk[4]=h?O*(1-A)*.9:0;G.gesto(Math.max(pes,.03,.16*fel),bk,h?mix(.85,1.05,fel)*(1-.6*O):mix(mix(1.0,.7,sor),1.25,fel),mira,.38+.40*fel+.35*sor+(h?.18*lv:0),h&&A<.05&&f[2]<.05&&lv>.05?.25:0)}
+    const f=on?forma(t):F3,h=on?cl(SEG.reduce((m,q)=>Math.max(m,Math.min((t-q.at+.10)/.10,(q.at+q.d+.16-t)/.16)),0),0,1):0;for(let i=0;i<5;i++)bk[i]=h*f[i];bk[0]+=(1-h)*fel*.34;bk[1]+=(1-h)*.38*(1-fel*.5);const re=h?Math.min(1,f[3]+f[4]):0;G.gesto(Math.max(pes,.03,.16*fel),bk,mix(mix(mix(1.0,.7,sor),1.25,fel),mix(.20,.42,fel)*(1-.9*re)*(1-.5*f[5]),h),mira,.38+.40*fel+.35*sor+(h?.22*lv:0),h?f[5]:0,h?f[6]:0)}
     // premio
     const open=wt>0?back((wt-.25)/.5):0;lid.position.set(.62*open,wt>0?Math.sin(cl((wt-.25)/.7,0,1)*Math.PI)*.75-.52*sm(wt,.55,.95):0,-.35*open);lid.rotation.z=-1.9*sm(wt,.25,.95);
     if(!on||wt<=0){lid.rotation.z=0}gb.rotation.z=on&&u>.55&&wt<0?.035*Math.sin(now*38)*u:0;gb.scale.y=1+(on&&wt<0?.02*Math.sin(now*12)*u:0);
@@ -170,10 +174,10 @@ async function boot(){
   function audio(){if(ac){ac.resume();return}const A=self.AudioContext||self.webkitAudioContext;if(!A)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{} // en iPhone suena aunque esté en silencio
     ac=new A;out=ac.createDynamicsCompressor();const g=ac.createGain();g.gain.value=.75;out.connect(g);g.connect(ac.destination);mus=ac.createGain();mus.connect(out);vox=ac.createGain();vox.gain.value=1.5;vox.connect(g);recD=ac.createMediaStreamDestination();g.connect(recD);ac.resume()}
   // Voz: frases grabadas en voz/*.mp3; el índice dice dónde empieza y cuánto ocupa cada una
-  let VI=null,VIP=null,SEG=[];const packs={};
+  let VI=null,VIP=null,LAB=null,SEG=[];const packs={};
   const nk=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z ]/g,'').trim(),pack=p=>packs[p]||=(p==='base'&&self.VOZ?Promise.resolve(Uint8Array.from(atob(self.VOZ),c=>c.charCodeAt(0)).buffer):fetch(`voz/${p}.mp3?v=${VI&&VI._v||''}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})).catch(()=>{delete packs[p];return null});
   const nameKey=s=>{if(!VI)return'';const w=nk(s).split(/ +/).filter(x=>!['don','dona','sr','sra','senor','senora','senorita'].includes(x));return w[0]&&VI[w[0]+'1']?w[0]:''};
-  async function clip(k){const i=VI&&VI[k];if(!i||!ac)return null;const b=await pack(i[0]);if(!b)return null;const a=await ac.decodeAudioData(b.slice(i[1],i[1]+i[2])),d=a.getChannelData(0),n=Math.floor(a.sampleRate/50),env=[];for(let j=0;j<d.length;j+=n){let s=0;for(let q=j;q<Math.min(d.length,j+n);q++)s+=d[q]*d[q];env.push(Math.sqrt(s/n))}const mx=Math.max(...env,.001);const E=env.map(x=>x/mx);return{a,env:E,d:a.duration,K:labios(k,E)}}
+  async function clip(k){const i=VI&&VI[k];if(!i||!ac)return null;const b=await pack(i[0]);if(!b)return null;const a=await ac.decodeAudioData(b.slice(i[1],i[1]+i[2])),d=a.getChannelData(0),n=Math.floor(a.sampleRate/50),env=[];for(let j=0;j<d.length;j+=n){let s=0;for(let q=j;q<Math.min(d.length,j+n);q++)s+=d[q]*d[q];env.push(Math.sqrt(s/n))}const mx=Math.max(...env,.001);const E=env.map(x=>x/mx);return{a,env:E,d:a.duration,K:LAB?.[k]||labios(k,E)}}
   async function lines(name,id){try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola','_gracias','_gira',n&&VI[n+'2']?n+'2':'_felic','_p-'+id,'_fin'].map(clip));if(c.some(x=>!x))return null;return c}catch{return null}}
   const layout=c=>{SEG=[];if(!c){plan(2,5.6);return}const put=(x,at)=>{SEG.push({...x,at});return at+x.d};let e=put(c[0],.35);e=put(c[1],e+.1);const t0=e+.2;let w=.2+c[3].d+.12;const wp=w;w+=c[4].d+.35;const wf=w;w+=c[5].d;plan(t0,w+.9);put(c[2],T0+1.9);put(c[3],TW+.2);put(c[4],TW+wp);put(c[5],TW+wf)};
   const speak=o=>{for(const s of SEG){const b=ac.createBufferSource();b.buffer=s.a;b.connect(vox);b.start(o+s.at);mus.gain.setTargetAtTime(.3,o+s.at-.08,.05);mus.gain.setTargetAtTime(1,o+s.at+s.d,.12)}};
@@ -233,11 +237,12 @@ async function boot(){
   self.claude?.use?.('downloads').then(d=>{dl=d;if(d&&file)$('save').hidden=false}).catch(()=>{});
   self.claude?.hot?.snapshot?.(()=>({nom:$('nom').value}));const back0=d=>{if(d?.nom)$('nom').value=d.nom};self.claude?.hot?.ready?self.claude.hot.ready(back0):back0(self.claude?.hot?.data);
 
-  VIP=(self.VOZI?Promise.resolve(self.VOZI):fetch('voz/indice.json',{cache:'no-cache'}).then(r=>r.json())).then(j=>{VI=j;pack('base')}).catch(()=>{});
+  const LAP=fetch('voz/labios.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{LAB=j}).catch(()=>{});
+  VIP=(self.VOZI?Promise.resolve(self.VOZI):fetch('voz/indice.json',{cache:'no-cache'}).then(r=>r.json())).then(async j=>{await LAP;VI=j;pack('base')}).catch(()=>{});
   $('nom').addEventListener('input',()=>{const v=$('nom').value,k=nameKey(v);if(k)pack(VI[k+'1'][0]);$('voz').textContent=nk(v).length>2&&VI?(k?'La chica dirá su nombre.':'La chica saludará sin decir el nombre.'):''});
   const clock=()=>performance.now()/1000;
   G.faces.forEach(t=>R.initTexture(t));$('load').remove();$('stage').append(R.domElement);R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Ruleta de premios en 3D con una chica de Droguerías Los Andes');$('go').disabled=false;
-  if(self.__test){self.__api={score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,slice,pick,T0,DUR,TW,END};return}
+  if(self.__test){self.__api={medir:(w,h)=>R.setSize(w,h,false),score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,slice,pick,T0,DUR,TW,END};return}
   R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();self.falla?.('memoria')});
   // si el celular va lento, baja sombras y luego tamaño
   let ft0=0,fn=0,lvl=0;const pace=n=>{if(run&&!run.done||lvl>1){fn=0;return}if(!fn){ft0=n}if(++fn>35){const f=(fn-1)/(n-ft0);fn=0;if(f<24){lvl++;sun.castShadow=false;lvl=2}else if(f>27)lvl=2}};
