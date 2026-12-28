@@ -6,7 +6,7 @@ import numpy as np
 RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));VOZ=RAIZ+'/voz/';PRU=RAIZ+'/pruebas/'
 API=os.environ.get('GEMINI_URL','https://generativelanguage.googleapis.com/v1beta');CLAVE=os.environ.get('GEMINI_API_KEY','').strip()
 ESTILO='Joven colombiana de una droguería en Neiva, alegre, cálida y cercana. Habla español de Colombia con acento colombiano natural, como en Neiva y Bogotá, con seseo y entonación colombiana; nunca acento de España ni de México. Pausa clara entre frase y frase.'
-FRASES={'hola':'¡Hola!','gracias':'¡Gracias por tu pedido! Vamos a girar la ruleta.','gira':'¡Gira, gira, gira! ¿Qué será?','felic':'¡Felicitaciones!','p-muestras':'¡Te ganaste unas muestras!','p-lapicero':'¡Te ganaste un lapicero!','p-obsequio':'¡Te ganaste un obsequio sorpresa!','p-termo':'¡Te ganaste un termo!','p-caramanola':'¡Te ganaste una caramañola!','p-mug':'¡Te ganaste un mug!','p-neceser':'¡Te ganaste un neceser!','p-paraguas':'¡Te ganaste un paraguas!','p-domicilio':'¡Tu domicilio te sale gratis!','p-mayor':'¡El premio mayor es tuyo!','fin':'¡Gracias por preferir Droguerías Los Andes!'}
+FRASES={'hola':'¡Hola!','gracias':'¡Gracias por tu pedido! Vamos a girar la ruleta.','gira':'¡Gira, gira, gira! ¿Qué será?','felic':'¡Felicitaciones!','p-muestras':'¡Te ganaste unas muestras!','p-lapicero':'¡Te ganaste un lapicero!','p-obsequio':'¡Te ganaste un obsequio sorpresa!','p-termo':'¡Te ganaste un termo!','p-caramanola':'¡Te ganaste una caramañola!','p-alcancia':'¡Te ganaste una alcancía!','p-alcancia2':'¡Te ganaste una alcancía grande!','p-mug':'¡Te ganaste un mug!','p-neceser':'¡Te ganaste un neceser!','p-paraguas':'¡Te ganaste un paraguas!','p-domicilio':'¡Tu domicilio te sale gratis!','p-mayor':'¡El premio mayor es tuyo!','fin':'¡Gracias por preferir Droguerías Los Andes!'}
 LOTE=48
 # Voces jóvenes de Google que no son colombianas de origen: se les pide el acento con ESTILO
 JOVENES=[('Leda','juvenil'),('Laomedeia','animada'),('Zephyr','brillante'),('Aoede','fresca')]
@@ -151,6 +151,17 @@ def poner(cual):
         ix={};b=bytearray()
         for k in ks:ix['_'+k]=['base',len(b),len(res[k])];b+=res[k]
         open(VOZ+'base.mp3','wb').write(b);est={'voz':voz,'probados':{}}
+    else: # premios nuevos: se graban sus frases sin tocar las que ya están
+        for _ in range(3):
+            nuevas=[k for k in FRASES if '_'+k not in ix]
+            if not nuevas:break
+            try:y,sr=lote(list(FRASES.values()),voz,M)
+            except SinCupo:aviso('Se acabó el cupo de Google por hoy: faltan las frases de los premios nuevos '+', '.join(nuevas));break
+            except Rechazo as e:print(e);time.sleep(5);continue
+            b=open(VOZ+'base.mp3','rb').read()
+            for k,c in zip(FRASES,y):
+                if k in nuevas and c is not None:m=mp3(c,sr);ix['_'+k]=['base',len(b),len(m)];b+=m
+            open(VOZ+'base.mp3','wb').write(b)
     nom=[n.strip() for n in open(RAIZ+'/herramientas/nombres.txt') if n.strip()];P=est['probados'];cupo=True
     modelos=[M,'gemini-3.8-flash-lite-tts'];formas=[('\n',LOTE),(' ',24),('\n\n<short pause>\n\n',14)];malos=0  # si Google rechaza una forma de pedir, prueba la siguiente
     while True:

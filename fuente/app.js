@@ -10,8 +10,10 @@ const ITEMS={
   muestras:{n:'Muestras en sachet',m:'unas muestras en sachet',k:'inst'},
   lapicero:{n:'Lapicero',m:'un lapicero',k:'inst'},
   obsequio:{n:'Obsequio sorpresa',m:'un obsequio sorpresa',k:'inst'},
+  alcancia:{n:'Alcancía',m:'una alcancía',k:'inst'},
   termo:{n:'Termo',m:'un termo',k:'esp'},
   caramanola:{n:'Caramañola',m:'una caramañola',k:'esp'},
+  alcancia2:{n:'Alcancía grande',m:'una alcancía grande',k:'esp'},
   mug:{n:'Mug',m:'un mug',k:'esp'},
   neceser:{n:'Neceser',m:'un neceser',k:'esp'},
   paraguas:{n:'Paraguas',m:'un paraguas',k:'esp'},
@@ -38,7 +40,8 @@ async function boot(){
   // si una letra tarda, se sigue sin ella
   await Promise.race([Promise.all(['60px Anton','900 60px Mont','italic 900 60px Mont'].map(f=>document.fonts.load(f,'Áñ').catch(()=>{}))),new Promise(r=>setTimeout(r,6000))]);
   const white=cv(img.width,img.height,g=>{g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,9999,9999)});
-  const tex={color:tx(cv(img.width,img.height,g=>g.drawImage(img,0,0))),white:tx(white),mark:tx(cv(550,390,g=>g.drawImage(img,0,0,550,390,0,0,550,390)))};
+  const foto=f=>new Promise((ok,no)=>new T.TextureLoader().load('tex/'+f,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=T.RepeatWrapping;ok(t)},0,()=>no(Error('textura '+f)))),[alc1,alc2]=await Promise.all(['alcancia.jpg','alcancia2.jpg'].map(foto));
+  const tex={alc1,alc2,color:tx(cv(img.width,img.height,g=>g.drawImage(img,0,0))),white:tx(white),mark:tx(cv(550,390,g=>g.drawImage(img,0,0,550,390,0,0,550,390)))};
   const hi=!LOW,W=hi?1080:720,H=W*16/9;
   const R=new T.WebGLRenderer({antialias:false,powerPreference:LOW?'default':'high-performance'});R.setPixelRatio(1);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=LOW?T.PCFShadowMap:T.PCFSoftShadowMap;R.autoClear=false;
   const S=new T.Scene,cam=new T.PerspectiveCamera(30,9/16,.5,60);
@@ -135,7 +138,7 @@ async function boot(){
   // ---------- Labios ----------
   // Cada letra tiene su forma de boca: [abre, estira, redondea]. Se reparten sobre la parte sonora de la voz.
   const BOCA={a:[.92,.25,0],e:[.55,.55,0],i:[.28,.85,0],o:[.60,0,.85],u:[.28,0,1],m:[0,.1,0],b:[0,.1,0],p:[0,.1,0],f:[.10,.3,0],v:[.04,.2,0],s:[.16,.5,0],z:[.16,.5,0],c:[.22,.3,0],t:[.20,.35,0],d:[.24,.3,0],n:[.22,.3,0],'ñ':[.22,.5,0],l:[.32,.3,0],r:[.28,.25,0],j:[.36,.2,0],g:[.32,.15,.1],k:[.30,.2,0],q:[.3,.2,0],x:[.24,.4,0],y:[.22,.6,0],w:[.24,0,.9]};
-  const TX={_hola:'hola',_gracias:'gracias por tu pedido, vamos a girar la ruleta',_gira:'gira, gira, gira, que sera',_felic:'felicitaciones',_fin:'gracias por preferir droguerias los andes','_p-muestras':'te ganaste unas muestras','_p-lapicero':'te ganaste un lapicero','_p-obsequio':'te ganaste un obsequio sorpresa','_p-termo':'te ganaste un termo','_p-caramanola':'te ganaste una caramañola','_p-mug':'te ganaste un mug','_p-neceser':'te ganaste un neceser','_p-paraguas':'te ganaste un paraguas','_p-domicilio':'tu domicilio te sale gratis','_p-mayor':'el premio mayor es tuyo'};
+  const TX={_hola:'hola',_gracias:'gracias por tu pedido, vamos a girar la ruleta',_gira:'gira, gira, gira, que sera',_felic:'felicitaciones',_fin:'gracias por preferir droguerias los andes','_p-muestras':'te ganaste unas muestras','_p-lapicero':'te ganaste un lapicero','_p-obsequio':'te ganaste un obsequio sorpresa','_p-termo':'te ganaste un termo','_p-caramanola':'te ganaste una caramañola','_p-alcancia':'te ganaste una alcancia','_p-alcancia2':'te ganaste una alcancia grande','_p-mug':'te ganaste un mug','_p-neceser':'te ganaste un neceser','_p-paraguas':'te ganaste un paraguas','_p-domicilio':'tu domicilio te sale gratis','_p-mayor':'el premio mayor es tuyo'};
   const EQ={a:'a',e:'e',i:'i',o:'o',u:'u',m:'m',b:'m',p:'m',v:'m',f:'f',s:'s',z:'s',c:'s',j:'k',g:'k',k:'k',q:'k',y:'c',w:'u'};
   function labios(k,env){const L=[],s=(TX[k]||(k.endsWith('2')?'felicitaciones ':'hola ')+k.slice(0,-1)).replace(/g([ei])/g,'j$1').replace(/([qg])u(?=[ei])/g,'$1').replace(/ch|ll/g,'y').replace(/rr/g,'r').replace(/h/g,'');
     // las comas son pausas: cada trozo del texto cae en su trozo sonoro si el audio las tiene
@@ -199,8 +202,8 @@ async function boot(){
   const nk=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z ]/g,'').trim(),pack=p=>packs[p]||=(p==='base'&&self.VOZ?Promise.resolve(Uint8Array.from(atob(self.VOZ),c=>c.charCodeAt(0)).buffer):fetch(`voz/${p}.mp3?v=${VI&&VI._v||''}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})).catch(()=>{delete packs[p];return null});
   const nameKey=s=>{if(!VI)return'';const w=nk(s).split(/ +/).filter(x=>!['don','dona','sr','sra','senor','senora','senorita'].includes(x));return w[0]&&VI[w[0]+'1']?w[0]:''};
   async function clip(k){const i=VI&&VI[k];if(!i||!ac)return null;const b=await pack(i[0]);if(!b)return null;const a=await ac.decodeAudioData(b.slice(i[1],i[1]+i[2])),d=a.getChannelData(0),n=Math.floor(a.sampleRate/50),env=[];for(let j=0;j<d.length;j+=n){let s=0;for(let q=j;q<Math.min(d.length,j+n);q++)s+=d[q]*d[q];env.push(Math.sqrt(s/n))}const mx=Math.max(...env,.001);const E=env.map(x=>x/mx);return{a,env:E,d:a.duration,K:LAB?.[k]||labios(k,E)}}
-  async function lines(name,id){try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola','_gracias','_gira',n&&VI[n+'2']?n+'2':'_felic','_p-'+id,'_fin'].map(clip));if(c.some(x=>!x))return null;return c}catch{return null}}
-  const layout=c=>{SEG=[];if(!c){plan(2,5.6);return}const put=(x,at)=>{SEG.push({...x,at});return at+x.d};let e=put(c[0],.35);e=put(c[1],e+.1);const t0=e+.2;let w=.2+c[3].d+.12;const wp=w;w+=c[4].d+.35;const wf=w;w+=c[5].d;plan(t0,w+.9);put(c[2],T0+1.9);put(c[3],TW+.2);put(c[4],TW+wp);put(c[5],TW+wf)};
+  async function lines(name,id){try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola','_gracias','_gira',n&&VI[n+'2']?n+'2':'_felic','_p-'+id,'_fin'].map(clip));if(c.some((x,i)=>!x&&i!==4))return null;return c}catch{return null}}
+  const layout=c=>{SEG=[];if(!c){plan(2,5.6);return}const put=(x,at)=>{SEG.push({...x,at});return at+x.d};let e=put(c[0],.35);e=put(c[1],e+.1);const t0=e+.2;let w=.2+c[3].d+.12;const wp=w;if(c[4])w+=c[4].d+.35;const wf=w;w+=c[5].d;plan(t0,w+.9);put(c[2],T0+1.9);put(c[3],TW+.2);if(c[4])put(c[4],TW+wp);put(c[5],TW+wf)};
   const speak=o=>{for(const s of SEG){const b=ac.createBufferSource();b.buffer=s.a;b.connect(vox);b.start(o+s.at);mus.gain.setTargetAtTime(.3,o+s.at-.08,.05);mus.gain.setTargetAtTime(1,o+s.at+s.d,.12)}};
   const note=(f,at,d,v=.15,type='triangle',f2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+d);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.008);g.gain.exponentialRampToValueAtTime(.0008,at+d);o.connect(g).connect(mus);o.start(at);o.stop(at+d+.02)};
   let nb;const noise=(at,d,v,f0,f1)=>{if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;s.loop=true;b.type='bandpass';b.frequency.setValueAtTime(f0,at);b.frequency.exponentialRampToValueAtTime(f1,at+d);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.0008,at+d);s.connect(b).connect(g).connect(mus);s.start(at);s.stop(at+d)};

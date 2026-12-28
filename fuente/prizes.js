@@ -17,10 +17,16 @@ export function makePrizes(tex){
   const wrap=(r,w,t,y,p,h)=>{h=h||w/t.ratio;const a=w/r,o=new T.Mesh(new T.CylinderGeometry(r*1.012,r*1.012,h,28,1,true,-a/2,a),dm(t));o.position.y=y;p.add(o);return o};
   const flat=(w,t,x,y,z,p)=>{const o=new T.Mesh(new T.PlaneGeometry(w,w/t.ratio),dm(t));o.position.set(x,y,z);p.add(o);return o};
   const W=tex.white,K=tex.color,azul=mat(C.azul,{metalness:.25,roughness:.3}),blanco=mat(0xffffff,{roughness:.25}),negro=mat(0x15181f),acero=mat(0xd9dee6,{metalness:1,roughness:.22}),oro=mat(0xffc400,{metalness:.35,roughness:.2,clearcoat:1,emissive:0x5a3800,emissiveIntensity:.5});
+  // alcancía de lata: etiqueta de la foto real, aros metálicos y tapa con ranura
+  const lata=(g,r,h,t)=>{const y=h/2,e=new T.Mesh(new T.CylinderGeometry(r,r,h,72,1,true,-Math.PI/2),new T.MeshStandardMaterial({map:t,roughness:.38}));e.castShadow=e.receiveShadow=true;g.add(e);const s=r*.03;
+    mesh(hard([[r*.93,y-r*.07],[r*.93,y+s],[r*.96,y+s*1.6],[r*1.0,y+s*1.6],[r*1.025,y+s],[r*1.025,y-s*1.2],[r*1.0,y-s*1.8]]),acero,0,0,0,g);mesh(hard([[0,-y-s*.6],[r*.95,-y-s*.6],[r*1.02,-y-s],[r*1.025,-y+s*.8],[r*1.0,-y+s*1.4]]),acero,0,0,0,g);
+    mesh(new T.CylinderGeometry(r*.94,r*.94,.01,64),acero,0,y-r*.06,0,g);mesh(new T.TorusGeometry(r*.72,.006,8,64),acero,0,y-r*.045,0,g).rotation.x=Math.PI/2;mesh(box(r*.72,.012,r*.075,.005),negro,0,y-r*.043,0,g)};
   const G=f=>{const g=new T.Group;f(g);g.visible=false;return g};
   return {
   termo:G(g=>{mesh(hard([[0,-.62],[.2,-.62],[.225,-.59],[.235,-.2],[.24,.3],[.235,.34],[0,.34]]),azul,0,0,0,g);mesh(hard([[.236,.34],[.236,.37],[.215,.56],[.19,.62],[0,.63]]),acero,0,0,0,g);wrap(.24,.36,W,0,g)}),
   caramanola:G(g=>{mesh(lathe([[0,-.6],[.24,-.6],[.27,-.55],[.27,-.2],[.245,-.08],[.27,.05],[.27,.18],[.2,.31],[.17,.34]]),azul,0,0,0,g);mesh(hard([[.2,.29],[.21,.31],[.21,.42],[.18,.45],[.08,.47],[.075,.58],[.1,.6],[.1,.66],[0,.67]]),negro,0,0,0,g);wrap(.272,.4,W,-.36,g)}),
+  alcancia:G(g=>lata(g,.37,1.036,tex.alc1)),
+  alcancia2:G(g=>lata(g,.30,1.38,tex.alc2)),
   mug:G(g=>{mesh(hard([[0,-.42],[.36,-.42],[.4,-.39],[.42,.42],[.405,.44],[.385,.42],[.365,-.34],[0,-.36]]),blanco,0,0,0,g);const h=mesh(new T.TorusGeometry(.24,.055,18,40,Math.PI*1.12),blanco,.39,.02,0,g);h.rotation.z=-Math.PI*.56;wrap(.415,.6,K,.02,g)}),
   neceser:G(g=>{const tela=mat(C.azul,{roughness:.75,clearcoat:0});mesh(box(1.25,.72,.42,.16),tela,0,0,0,g);const z=mesh(new T.TorusGeometry(.3,.012,8,60),negro,0,0,0,g);z.visible=false;mesh(box(1.12,.03,.03,.012),negro,0,.355,.06,g);mesh(box(.05,.2,.03,.012),acero,-.52,.26,.17,g).rotation.z=-.25;flat(.72,W,0,-.02,.222,g)}),
   paraguas:G(g=>{const u=new T.Group;const N=8,S=12,pos=[],ix=[];for(let i=0;i<=S;i++)for(let j=0;j<=N*6;j++){const a=j/(N*6)*Math.PI*2,k=Math.abs(Math.sin(a*N/2)),u0=i/S*1.25,r=.78*Math.sin(u0)*(1-.055*k*(i/S)**2);pos.push(Math.sin(a)*r,.62*Math.cos(u0)-.12+.03*k*(i/S)**3,Math.cos(a)*r)}
