@@ -43,9 +43,9 @@ def boton(d,cs): # botones redondos en lugar de los cuadrados
     return d2
 for k in('piel','polo','jean','zapa','ceja'):D[k]=normales(D[k])
 D['piel']=quita(D['piel'],~((D['piel']['p'][:,1]<.80)&(np.abs(D['piel']['p'][:,0])<.27)));cara=D['piel'];P=cara['p']
-P=cara['p'];rr=np.random.default_rng(3);bo=P[:,1]-np.interp(P[:,2],LZ,LY);hw=(cara['w']*(cara['j']==JN.index('head'))).sum(1);or_=np.exp(-((np.abs(P[:,0])-.078)/.012)**2-((P[:,2]-.045)/.028)**2-((P[:,1]-1.455)/.035)**2);cu=ss(bo,-.006,.010)*(hw>.5)*(1-np.clip(or_*1.6,0,1));cara['c']=(1-cu[:,None]*(1-np.array([.34,.25,.20]))).astype(F)
+P=cara['p'];rr=np.random.default_rng(3);bo=P[:,1]-np.interp(P[:,2],LZ,LY);hw=(cara['w']*(cara['j']==JN.index('head'))).sum(1);or_=np.exp(-((np.abs(P[:,0])-.078)/.012)**2-((P[:,2]-.045)/.028)**2-((P[:,1]-1.455)/.035)**2);cu=ss(bo,-.006,.010)*(hw>.5)*(1-np.clip(or_*1.6,0,1));cara['c']=(1-cu[:,None]*(1-np.array([.24,.165,.125]))).astype(F)
 _po=D['polo'];_l=_po['parte'];_c=[(c,) for c in(3,4)];D['polo']=boton(_po,(3,4));D['polo'].pop('parte',0);D['polo']=normales(subdiv(D['polo']));D['jean']=normales(subdiv(D['jean']))
-gu=guias(cara,[cara,D['polo']]);P_,NN,s,capa,Kd,ON,OP=gu;X,n3,t,c,U,tn=tarjetas(P_,NN,capa,Kd,ON,OP);textura();hi=JN.index('head')
+gu=guias(cara,[cara,D['polo']]);P_,NN,s,capa,Kd,ON,OP=gu;Pf,cf=flequillo(Kd,ON,OP);P_=np.r_[P_,Pf];capa=np.r_[capa,cf];_o=np.random.default_rng(5).permutation(len(P_));P_=P_[_o];capa=capa[_o];X,n3,t,c,U,tn=tarjetas(P_,NN,capa,Kd,ON,OP);textura();hi=JN.index('head')
 D['pelo']=dict(p=X,n=n3,t=t,c=c,u=U,tg=tn,j=np.repeat([[hi,0,0,0]],len(X),0),w=np.repeat([[1.,0,0,0]],len(X),0).astype(F),m={},img=None)
 b=[g.j['nodes'][x] for x in g.j['skins'][0]['joints']]
 wp={};par={}
