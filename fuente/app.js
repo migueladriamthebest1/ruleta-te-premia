@@ -1,6 +1,6 @@
 import * as T from './lib/three.module.min.js';
 import {C,LOW,mat,mesh,box,makePrizes,gift} from './prizes.js';
-import {makeGirl} from './girl.js';
+import {makeGirl,PERSONAJES} from './girl.js';
 import {drogueria,cargaTienda,chispas,camaras,lente,ajuste,VARIA} from './cine.js';
 const $=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z),cl=T.MathUtils.clamp,mix=T.MathUtils.lerp,sm=(t,a,b)=>T.MathUtils.smoothstep(t,a,b),TAU=Math.PI*2;
 const back=u=>{u=cl(u,0,1);const c=1.9;return 1+(c+1)*(u-1)**3+c*(u-1)**2};
@@ -48,11 +48,12 @@ async function boot(){
   const white=cv(img.width,img.height,g=>{g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,9999,9999)});
   const foto=f=>new Promise((ok,no)=>new T.TextureLoader().load('tex/'+f,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=T.RepeatWrapping;ok(t)},0,()=>no(Error('textura '+f)))),[alc1,alc2]=await Promise.all(['alcancia.jpg','alcancia2.jpg'].map(foto));
   const tex={alc1,alc2,color:tx(cv(img.width,img.height,g=>g.drawImage(img,0,0))),white:tx(white),mark:tx(cv(550,390,g=>g.drawImage(img,0,0,550,390,0,0,550,390)))};
+  const CUAL=(self.MUNECA||(()=>{try{return new URLSearchParams(location.search).get('m')}catch{}})()||'mini'),PJ=PERSONAJES[CUAL]||PERSONAJES.mini;
   const DT=await cargaTienda();const hi=!LOW,W=hi?1080:720,H=W*16/9;
   const R=new T.WebGLRenderer({antialias:false,powerPreference:LOW?'default':'high-performance'});R.setPixelRatio(1);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=LOW?T.PCFShadowMap:T.PCFSoftShadowMap;R.autoClear=false;
   const S=new T.Scene,cam=new T.PerspectiveCamera(30,9/16,.5,60);
   const sun=new T.DirectionalLight(0xfffaf3,2.35);sun.position.set(-3.2,7.5,8);sun.target.position.set(0,2,0);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);Object.assign(sun.shadow.camera,{left:-4,right:4,top:5,bottom:-4,near:2,far:20});sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;sun.shadow.radius=5;S.add(sun,sun.target,new T.HemisphereLight(0xf4f8ff,0xc9c6c4,.55));
-  const tienda=drogueria(S,R,DT),plano=camaras(cam),filma=lente(R,S,cam);
+  const tienda=drogueria(S,R,DT),plano=camaras(cam,PJ),filma=lente(R,S,cam);
   // contraluces: separan a la chica y la ruleta del fondo
   for(const[c,k,x,y,z]of[[0xdcecff,1.5,4.5,6,-4.5],[0xfff0df,1.3,-5.5,5,-4]]){const l=new T.DirectionalLight(c,k);l.position.set(x,y,z);S.add(l)}
 
@@ -95,7 +96,8 @@ async function boot(){
   const salta=chispas(S,V(WC.x+RW*.86,WC.y,.22));
 
   // ---------- Chica, regalo y premios ----------
-  const G=await makeGirl(tex);G.g.position.set(-1.2,.01,.58);G.g.scale.setScalar(1.13);S.add(G.g);
+  const G=await makeGirl(tex,PERSONAJES[CUAL]?CUAL:'mini');G.g.position.set(PJ.x,.01,.58);G.g.scale.setScalar(1.13*PJ.f);S.add(G.g);
+  if(PJ.banco){const b=new T.Group;b.position.set(PJ.x,0,.62);S.add(b);const h=PJ.banco;mesh(new T.CylinderGeometry(.46,.50,h-.06,72),mat(0xffffff,{roughness:.28,clearcoat:.5}),0,(h-.06)/2,0,b);mesh(new T.CylinderGeometry(.50,.50,.06,72),mat(C.azul,{roughness:.3,clearcoat:.8}),0,h-.03,0,b);mesh(new T.CylinderGeometry(.475,.482,.10,72),mat(C.sol,{roughness:.3}),0,h*.45,0,b)}
   const BX=V(.95,0,1.32),bx=new T.Group,lid=new T.Group;bx.position.copy(BX);S.add(bx);mesh(new T.CylinderGeometry(.5,.54,.16,64),mat(0xffffff,{roughness:.2}),0,.09,0,bx);mesh(new T.CylinderGeometry(.505,.505,.04,64),mat(C.sol),0,.15,0,bx);const gb=new T.Group;gb.position.y=.5;bx.add(gb);gift(gb,.72,lid);gb.add(lid);
   const PZ=makePrizes(tex),hold=new T.Group;S.add(hold);for(const k in PZ)hold.add(PZ[k]);
   const ray=new T.Mesh(new T.PlaneGeometry(3,3),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.3,map:tx(cv(512,512,g=>{g.translate(256,256);for(let i=0;i<14;i++){g.rotate(TAU/14);const l=g.createLinearGradient(0,0,0,-250);l.addColorStop(0,'rgba(255,214,40,1)');l.addColorStop(.5,'rgba(255,220,70,.75)');l.addColorStop(1,'rgba(255,230,120,0)');g.fillStyle=l;g.beginPath();g.moveTo(0,0);g.lineTo(-34,-250);g.lineTo(34,-250);g.fill()}const c=g.createRadialGradient(0,0,0,0,0,150);c.addColorStop(0,'rgba(255,255,255,1)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;g.fillRect(-256,-256,512,512)}))}));ray.visible=false;S.add(ray);
@@ -222,11 +224,11 @@ async function boot(){
     const po=on?SALUDO[va.saludo||0](now,t):SALUDO[0](now,0);mez(po,TIRA,reach);if(on)mez(po,ESPERA[va.espera||0](now,ex),rel);if(wt>0){mez(po,FESTEJO[va.festejo||0](now,wt),w);mez(po,CIERRE[va.cierre||0](now),fi)}
     const ra=on?REAC[va.reaccion||0](now):F13,rb=wt>0?GOZO[va.gozo||0](now,wt):F13,pe=on&&wt<0?sm(t,T0+1.3,T0+2.0)*(1-sm(t,TW-.12,TW)):0,pf=wt>0?sm(wt,.02,.22)*(1-sm(wt,2.9,3.4)):0,X_=i=>ra[i]*pe+rb[i]*pf;
     const hop=wt>0?po[16]*(1-fi):0,vuelta=wt>0&&va.festejo===1?Math.PI*2*sm(wt,.1,1.15):0;
-    G.g.position.y=.01+po[16];G.g.position.x=-1.2-.16*Math.sin(Math.PI*cl(vuelta/6.2832,0,1));
+    G.g.position.y=.01+po[16]+PJ.alto;G.g.position.x=PJ.x-.16*Math.sin(Math.PI*cl(vuelta/6.2832,0,1));
     G.g.rotation.y=(on?mix(mix(.12,.42,reach),pl==='emocion'&&va.emocion?-.12:.38,rel)*(1-w)+.22*w:.14+.04*Math.sin(now*.9))+vuelta;
     G.torso.rotation.set(0,po[18],po[17]+(on?(-.1*reach*(1-rel)-.12*sm(t,T0,T0+.4)*(1-rel))*(1-w):.022*Math.sin(now*1.7)));G.torso.scale.y=1+.008*Math.sin(now*2.4);
     G.g.updateMatrixWorld(true);
-    const gA=158*Math.PI/180+Math.min(ang-(on?run.a0:0),.40);v1.set(WC.x+Math.cos(gA)*(RW+.02)-.012,WC.y+Math.sin(gA)*(RW+.02)-.115,.20);G.torso.worldToLocal(v1);
+    const gA=PJ.gA*Math.PI/180+Math.min(ang-(on?run.a0:0),.40);v1.set(WC.x+Math.cos(gA)*(RW+.02)-.012,WC.y+Math.sin(gA)*(RW+.02)-.115,.20);G.torso.worldToLocal(v1);
     const ag=reach*(1-(on?sm(t,T0+.10,T0+.62):0))*(1-w),r=V(po[0],po[1],po[2]).lerp(v1,ag).add(V(.16,.0,.34).multiplyScalar(on?Math.sin(Math.PI*sm(t,T0+.02,T0+.72))*(1-w):0)),l=V(po[3],po[4],po[5]);
     {const f=(q,s)=>{const u=sm(q.y,.18,.55);return V(s*mix(.62,.55,u),mix(-.1,-1,u),mix(-1,-.34,u))};pR.copy(f(r,1)).lerp(V(.35,-.35,-.9),reach*(1-(on?sm(t,T0+.60,T0+1.15):0))*(1-w));pL.copy(f(l,-1))}
     const pz=()=>{pal.z+=Math.max(0,.75-pal.length())}; // al pasar de una palma a la contraria, gira por el frente y no de golpe
@@ -261,19 +263,21 @@ async function boot(){
   const nk=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z ]/g,'').trim(),pack=p=>packs[p]||=(p==='base'&&self.VOZ?Promise.resolve(Uint8Array.from(atob(self.VOZ),c=>c.charCodeAt(0)).buffer):fetch(`voz/${p}.mp3?v=${VI&&VI._v||''}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})).catch(()=>{delete packs[p];return null});
   const nameKey=s=>{if(!VI)return'';const w=nk(s).split(/ +/).filter(x=>!['don','dona','sr','sra','senor','senora','senorita'].includes(x));return w[0]&&VI[w[0]+'1']?w[0]:''};
   async function clip(k){const i=VI&&VI[k];if(!i||!ac)return null;const b=await pack(i[0]);if(!b)return null;const a=await ac.decodeAudioData(b.slice(i[1],i[1]+i[2])),d=a.getChannelData(0),n=Math.floor(a.sampleRate/50),env=[];for(let j=0;j<d.length;j+=n){let s=0;for(let q=j;q<Math.min(d.length,j+n);q++)s+=d[q]*d[q];env.push(Math.sqrt(s/n))}const mx=Math.max(...env,.001);const E=env.map(x=>x/mx);return{a,env:E,d:a.duration,K:LAB?.[k]||labios(k,E)}}
-  async function lines(name,id){try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola','_gracias','_gira',n&&VI[n+'2']?n+'2':'_felic','_p-'+id,'_fin'].map(clip));if(c.some((x,i)=>!x&&i!==4))return null;return c}catch{return null}}
-  const layout=c=>{SEG=[];if(!c){plan(2,5.6);return}const put=(x,at)=>{SEG.push({...x,at});return at+x.d};let e=put(c[0],.35);e=put(c[1],e+.1);const t0=e+.2;let w=.2+c[3].d+.12;const wp=w;if(c[4])w+=c[4].d+.35;const wf=w;w+=c[5].d;plan(t0,w+.9);put(c[2],T0+1.9);put(c[3],TW+.2);if(c[4])put(c[4],TW+wp);put(c[5],TW+wf)};
+  // cada giro escoge un saludo, un ánimo, un suspenso, una felicitación, una forma de anunciar el premio y una despedida (herramientas/voz_google.py, MAS)
+  const fr=(k,i)=>i&&VI[`_${k}${i+1}`]?`_${k}${i+1}`:'_'+k;
+  async function lines(name,id,va={}){try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola',fr('gracias',va.gracias),fr('gira',va.gira),va.felic?fr('felic',va.felic):n&&VI[n+'2']?n+'2':'_felic',va.premio&&VI['_q-'+id]?'_q-'+id:'_p-'+id,fr('fin',va.fin),VI['_emo'+((va.emo||0)+1)]&&va.nervio!=null?'_emo'+((va.emo||0)+1):''].map(clip));if(c.some((x,i)=>!x&&i!==4&&i!==6))return null;return c}catch{return null}}
+  const layout=c=>{SEG=[];if(!c){plan(2,5.6);return}const put=(x,at)=>{SEG.push({...x,at});return at+x.d};let e=put(c[0],.35);e=put(c[1],e+.1);const t0=e+.2;let w=.2+c[3].d+.12;const wp=w;if(c[4])w+=c[4].d+.35;const wf=w;w+=c[5].d;plan(t0,w+.9);{const g0=put(c[2],T0+1.75);if(c[6]){const e0=Math.max(T0+4.55,g0+.12);if(e0+c[6].d<TW+.05)put(c[6],e0)}}put(c[3],TW+.2);if(c[4])put(c[4],TW+wp);put(c[5],TW+wf)};
   const speak=o=>{for(const s of SEG){const b=ac.createBufferSource();b.buffer=s.a;b.connect(vox);b.start(o+s.at);mus.gain.setTargetAtTime(.3,o+s.at-.08,.05);mus.gain.setTargetAtTime(1,o+s.at+s.d,.12)}};
   const note=(f,at,d,v=.15,type='triangle',f2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+d);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.008);g.gain.exponentialRampToValueAtTime(.0008,at+d);o.connect(g).connect(mus);o.start(at);o.stop(at+d+.02)};
   let nb;const noise=(at,d,v,f0,f1)=>{if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;s.loop=true;b.type='bandpass';b.frequency.setValueAtTime(f0,at);b.frequency.exponentialRampToValueAtTime(f1,at+d);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.0008,at+d);s.connect(b).connect(g).connect(mus);s.start(at);s.stop(at+d)};
   const midi=n=>440*2**((n-69)/12);
-  function score(o){const b=60/126,ch=[[60,64,67],[57,60,64],[65,69,72],[67,71,74]];
+  function score(o,va={}){const b=60/126,ch=[[60,64,67],[57,60,64],[65,69,72],[67,71,74]];
     const bar=(s,n,v)=>{for(let i=0;i<n;i++){const at=s+i*b/2,c=ch[Math.floor(i/8)%4];if(i%2===0){note(midi(c[0]-24),at,.3,.2*v,'triangle');note(120,at,.12,.3*v,'sine',45)}else noise(at,.05,.07*v,7000,9000);note(midi(c[[0,1,2,1,2,0,1,2][i%8]]+12),at,.22,.07*v,'square')}};
     bar(o,Math.floor((T0+4.4)/(b/2)),.5);noise(o+T0-.05,.7,.5,300,3200);
     for(let i=0;i<26;i++)noise(o+T0+DUR-1.6+i*.0615,.05,.05+.008*i,1800,1500);
     // golpes, barridos de cámara y latido del suspenso
     const bum=(at,v)=>{note(95,at,.9,v,'sine',30);noise(at,.35,v*.5,240,60)},barre=(at,v=.16)=>noise(at-.16,.36,v,500,3800);
-    barre(o+1.45);barre(o+T0-.95);barre(o+T0+.6);barre(o+T0+1.8,.1);barre(o+T0+4.4);barre(o+TW+.5);barre(o+TW+2.05,.1);bum(o+T0,.5);bum(o+TW,.85);bum(o+TW+.52,.4);
+    barre(o+1.45);barre(o+T0-.95);barre(o+T0+.6);barre(o+T0+1.8,.1);barre(o+T0+4.4);if(va.nervio!=null)barre(o+T0+5.75,.12);if(T0>5.6)barre(o+1.45+(T0-2.4)*.5,.1);if(va.final===3){barre(o+END-2.3,.1);barre(o+(TW+END-.3)/2,.1)}if(va.final===4){barre(o+END-2.2,.1);barre(o+(TW+END+.4)/2,.1)}barre(o+TW+.5);barre(o+TW+2.05,.1);bum(o+T0,.5);bum(o+TW,.85);bum(o+TW+.52,.4);
     for(let i=0;i<5;i++){const at=o+T0+4.6+i*.56;note(62,at,.2,.42,'sine',38);note(56,at+.17,.2,.3,'sine',34)}
     {const at=o+T0+4.5,d=TW-T0-4.5;noise(at,.02,.001,200,200);const n=ac.createOscillator(),g=ac.createGain();n.type='sawtooth';n.frequency.setValueAtTime(70,at);n.frequency.exponentialRampToValueAtTime(420,at+d);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.06,at+d-.03);g.gain.linearRampToValueAtTime(0,at+d);n.connect(g).connect(mus);n.start(at);n.stop(at+d+.02)}
     const w=o+TW;[[67,0],[72,.12],[76,.24],[79,.36],[84,.52]].forEach(([n,d])=>{note(midi(n),w+d,d>.5?.9:.22,.17,'sawtooth');note(midi(n-12),w+d,.4,.14,'square')});noise(w,.9,.4,5000,900);noise(w+.5,1.2,.3,8000,3000);for(let i=0;i<10;i++)note(midi(84+[0,4,7,12,16][i%5]),w+.8+i*.07,.35,.05,'sine');bar(w+1.05,Math.floor((END-TW-1.4)/(b/2)),.6)}
@@ -311,7 +315,7 @@ async function boot(){
     hq=true})().catch(()=>{busy=false});
   async function sonido(r){ // la misma música y voz, calculadas aparte
     const O=self.OfflineAudioContext,o=new O(2,Math.ceil((END+.05)*48000),48000),viejo=[ac,out,mus,vox];
-    try{ac=o;out=o.createDynamicsCompressor();const g=o.createGain();g.gain.value=.75;out.connect(g);g.connect(o.destination);mus=o.createGain();mus.connect(out);vox=o.createGain();vox.gain.value=1.5;vox.connect(g);score(0.02);speak(.02);
+    try{ac=o;out=o.createDynamicsCompressor();const g=o.createGain();g.gain.value=.75;out.connect(g);g.connect(o.destination);mus=o.createGain();mus.connect(out);vox=o.createGain();vox.gain.value=1.5;vox.connect(g);score(0.02,r.va);speak(.02);
       let s=slice(90+r.a0*180/Math.PI);for(let i=1;i<DUR*60;i++){const u=i/60/DUR,n=slice(90+(r.a0+r.tot*prog(u))*180/Math.PI);if(n!==s){s=n;tac((prog(u)-prog(u-.004))*r.tot/.004/DUR,T0+i/60+.02)}}
     }finally{[ac,out,mus,vox]=viejo}return o.startRendering()}
   async function guardar(c,r){guardando=true; // la imagen queda quieta un instante para cerrar el video rápido
@@ -319,7 +323,7 @@ async function boot(){
       try{localStorage.setItem('ruleta-cal3',cal)}catch{}
       if(run!==r)return;video.ext='mp4';file=video;self.__cinta=[cuadros,parte,cal];if(dl)$('save').hidden=false;$('note').textContent=LOW?'Video listo. Toca el botón y elige WhatsApp y el cliente.':'Video listo.'
     }catch(e){guardando=false;console.warn('video',e);hq=false;if(run===r)$('note').textContent='No se pudo armar el video de este giro. El próximo se grabará de otra forma.'}}
-  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done||$('go').disabled)return;verNivel();if(pesos()<MIN){$('val').focus();return}$('val').disabled=true;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';file=null;try{audio()}catch{}const p=pick(),cl=await Promise.race([lines(name,p.id),new Promise(r=>setTimeout(r,6000,null))]);await Promise.race([listoHQ,new Promise(r=>setTimeout(r,8000))]);layout(cl);cinta=null;ultimo=-1;if(hq){try{R.setSize(...TAM,false);cinta=await self.VID.abrir(R.domElement)}catch(e){console.warn('video',e);hq=false}}rec=cinta?null:record();const lag=rec?.12:cinta?.15:0;if(ac){score(ac.currentTime+lag+.02);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(cinta)cinta.sonido(sonido(run));if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
+  $('f').addEventListener('submit',async e=>{e.preventDefault();if(run&&!run.done||$('go').disabled)return;verNivel();if(pesos()<MIN){$('val').focus();return}$('val').disabled=true;if(run)base=run.a0+run.tot;const name=$('nom').value.trim();$('go').disabled=true;$('go').textContent='Girando…';$('res').hidden=true;$('save').hidden=true;$('note').textContent='';file=null;try{audio()}catch{}const p=pick();p.va=varia();const cl=await Promise.race([lines(name,p.id,p.va),new Promise(r=>setTimeout(r,6000,null))]);await Promise.race([listoHQ,new Promise(r=>setTimeout(r,8000))]);layout(cl);cinta=null;ultimo=-1;if(hq){try{R.setSize(...TAM,false);cinta=await self.VID.abrir(R.domElement)}catch(e){console.warn('video',e);hq=false}}rec=cinta?null:record();const lag=rec?.12:cinta?.15:0;if(ac){score(ac.currentTime+lag+.02,p.va);speak(ac.currentTime+lag+.02)}begin(clock()+lag,name,p);if(cinta)cinta.sonido(sonido(run));if(matchMedia('(max-width:760px)').matches){$('nom').blur();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
   function finish(){run.done=true;if(cinta){guardar(cinta,run);cinta=null}const w=run.win;msg=`¡Felicitaciones${run.name?', '+run.name:''}! Por tu domicilio con Droguerías Los Andes giraste La Ruleta Te Premia y ganaste ${w.m}.`;$('msg').textContent=msg;$('res').hidden=false;$('go').disabled=false;$('go').textContent='Girar para otro cliente';$('nom').value='';$('voz').textContent='';$('val').disabled=false;$('val').value='';verNivel()}
   $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(msg);$('note').textContent='Mensaje copiado.'}catch{$('note').textContent='No se pudo copiar. Selecciona el texto y cópialo.'}});
   $('save').addEventListener('click',async()=>{if(!file||!dl)return;const n=(run.name||'cliente').normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'cliente';try{await dl.save({filename:`ruleta-${n}.${file.ext}`,data:file});$('note').textContent=LOW?(copiado?'La felicitación quedó copiada: puedes pegarla en el chat.':'Video enviado al menú de compartir.'):'Video guardado.'}catch(e){$('note').textContent=e?.code==='declined'?'No se guardó el video.':'Aquí no se pudo guardar el video. Abre la ruleta en el navegador del computador.'}});
@@ -334,7 +338,7 @@ async function boot(){
   $('nom').addEventListener('input',()=>{const v=$('nom').value,k=nameKey(v);if(k)pack(VI[k+'1'][0]);$('voz').textContent=nk(v).length>2&&VI?(k?'La chica dirá su nombre.':'La chica saludará sin decir el nombre.'):''});
   const clock=()=>performance.now()/1000;
   G.faces.forEach(t=>R.initTexture(t));$('load').remove();$('stage').append(R.domElement);R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Ruleta de premios en 3D con una chica de Droguerías Los Andes');$('go').disabled=false;
-  if(self.__test){self.__api={G,medir:(w,h)=>R.setSize(w,h,false),score:o=>score(o),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,NIVELES,ponNivel:n=>{nivel=n},slice,pick,T0,DUR,TW,END};return}
+  if(self.__test){self.__api={G,medir:(w,h)=>R.setSize(w,h,false),score:(o,v)=>score(o,v),speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,NIVELES,ponNivel:n=>{nivel=n},slice,pick,T0,DUR,TW,END};return}
   R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();self.falla?.('memoria')});
   // si el celular va lento, baja sombras y luego tamaño
   let ft0=0,fn=0,lvl=0;const pace=n=>{if(run&&!run.done||lvl>1){fn=0;return}if(!fn){ft0=n}if(++fn>35){const f=(fn-1)/(n-ft0);fn=0;if(f<24){lvl++;sun.castShadow=false;lvl=2}else if(f>27)lvl=2}};
