@@ -5,7 +5,7 @@ on:
       paso:
         description: Qué quieres hacer
         type: choice
-        options: ["1. Crear muestras", "2. Poner la voz"]
+        options: ["1. Crear muestras", "2. Poner la voz", "3. Frases extra"]
       voz:
         description: Para el paso 2, número de la muestra (1 a 5)
         default: "1"
@@ -26,7 +26,7 @@ jobs:
           PASO: ${{ inputs.paso }}
           CUAL: ${{ inputs.voz }}
         run: |
-          case "$PASO" in 1*) python herramientas/voz_google.py muestras ;; *) python herramientas/voz_google.py poner "$CUAL" ;; esac
+          case "$PASO" in 1*) python herramientas/voz_google.py muestras ;; 3*) python herramientas/voz_google.py extras ;; *) python herramientas/voz_google.py poner "$CUAL" ;; esac
       - name: Guardar y actualizar la app
         env:
           GH_TOKEN: ${{ github.token }}

@@ -5,6 +5,7 @@ import ctypes as C,json,os,re,subprocess,sys,unicodedata,numpy as np
 import espeakng_loader as L
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';sys.path.insert(0,R+'herramientas')
 FR=json.loads(json.dumps(__import__('ast').literal_eval(re.search(r'^FRASES=(\{.*\})',open(R+'herramientas/voz_google.py').read(),re.M)[1])))
+FR.update(__import__('ast').literal_eval(re.search(r'^MAS=(\{.*\})',open(R+'herramientas/voz_google.py').read(),re.M)[1]))
 E=C.CDLL(L.get_library_path())
 class Id(C.Union):_fields_=[('number',C.c_int),('name',C.c_char_p),('string',C.c_char*8)]
 class Ev(C.Structure):_fields_=[('type',C.c_int),('uid',C.c_uint),('text_position',C.c_int),('length',C.c_int),('audio_position',C.c_int),('sample',C.c_int),('user',C.c_void_p),('id',Id)]

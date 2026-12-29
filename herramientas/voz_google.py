@@ -7,6 +7,8 @@ RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));VOZ=RAIZ+'/voz/
 API=os.environ.get('GEMINI_URL','https://generativelanguage.googleapis.com/v1beta');CLAVE=os.environ.get('GEMINI_API_KEY','').strip()
 ESTILO='Joven colombiana de una droguería en Neiva, alegre, cálida y cercana. Habla español de Colombia con acento colombiano natural, como en Neiva y Bogotá, con seseo y entonación colombiana; nunca acento de España ni de México. Pausa clara entre frase y frase.'
 FRASES={'hola':'¡Hola!','gracias':'¡Gracias por tu pedido! Vamos a girar la ruleta.','gira':'¡Gira, gira, gira! ¿Qué será?','felic':'¡Felicitaciones!','p-muestras':'¡Te ganaste unas muestras!','p-lapicero':'¡Te ganaste un lapicero!','p-obsequio':'¡Te ganaste un obsequio sorpresa!','p-termo':'¡Te ganaste un termo!','p-caramanola':'¡Te ganaste una caramañola!','p-alcancia':'¡Te ganaste una alcancía!','p-alcancia2':'¡Te ganaste una alcancía grande!','p-mug':'¡Te ganaste un mug!','p-neceser':'¡Te ganaste un neceser!','p-paraguas':'¡Te ganaste un paraguas!','p-domicilio':'¡Tu domicilio te sale gratis!','p-mayor':'¡El premio mayor es tuyo!','fin':'¡Gracias por preferir Droguerías Los Andes!'}
+# Frases extra para variar: se guardan aparte, en voz/mas.mp3
+MAS={'gracias2': '¡Qué alegría que pidas con nosotros! Ahora sí, a girar la ruleta.', 'gracias3': '¡Llegó tu momento de suerte! Vamos a ver qué te ganas.', 'gracias4': 'Tu pedido trae sorpresa. ¡Hoy la ruleta gira por ti!', 'gracias5': '¡Mil gracias por tu compra! ¿Listo para ganar? ¡Vamos!', 'gracias6': 'Aquí en la droguería te queremos consentir. ¡Vamos a girar!', 'gracias7': '¡Hoy te toca a ti! Cruza los dedos, que ya voy a girar.', 'gracias8': 'Por tu domicilio tienes un giro en la ruleta. ¡Vamos con toda!', 'gracias9': '¡Qué bueno saludarte! Te tengo una sorpresa: ¡la ruleta te premia!', 'gracias10': 'Respira hondo, que esto se pone bueno. ¡Vamos a girar!', 'gracias11': '¡Gracias por confiar en nosotros! Déjame y giro la ruleta por ti.', 'gracias12': '¡Me encanta esta parte! Voy a girar la ruleta para ti.', 'gira2': '¡Dale, dale, dale! ¿Dónde irá a caer?', 'gira3': '¡Vamos, ruletica, pórtate bien!', 'gira4': '¡Uy, cómo gira! ¿Qué te irá a salir?', 'gira5': '¡Vueltas y más vueltas! ¡Qué emoción!', 'gira6': '¡Que sea algo bien bonito! ¡Vamos, vamos!', 'gira7': '¡Suerte, suerte, suerte! ¡Que caiga, que caiga!', 'gira8': '¡Ay, mira cómo corre! ¿Será el premio mayor?', 'gira9': '¡Eso, con fuerza! ¡Aquí viene tu premio!', 'gira10': '¡Dedos cruzados! ¿Qué será, qué será?', 'emo1': '¡Ay, qué nervios!', 'emo2': '¡Ya casi, ya casi!', 'emo3': '¡Ahí viene, ahí viene!', 'emo4': '¡No puedo ni mirar!', 'emo5': '¡Despacito, despacito!', 'emo6': '¡Uy, uy, uy!', 'emo7': '¡Está que para!', 'emo8': '¡Atención, atención!', 'felic2': '¡Eso! ¡Qué suerte tienes!', 'felic3': '¡Ganaste, ganaste!', 'felic4': '¡Qué felicidad!', 'felic5': '¡Sí, señor! ¡Mira eso!', 'felic6': '¡Ay, qué dicha!', 'felic7': '¡Bravo! ¡Te lo mereces!', 'felic8': '¡Wow, qué maravilla!', 'q-muestras': '¡Te llevas unas muestras, para que las pruebes!', 'q-lapicero': '¡Te llevas un lapicero, bien bonito!', 'q-obsequio': '¡Hay un obsequio sorpresa para ti!', 'q-termo': '¡Un termo para ti, para que lo lleves a todas partes!', 'q-caramanola': '¡Una caramañola para ti, para que tomes mucha agua!', 'q-alcancia': '¡Una alcancía para ti, para que empieces a ahorrar!', 'q-alcancia2': '¡Una alcancía grande para ti, para ahorrar bastante!', 'q-mug': '¡Un mug para ti, perfecto para tu tinto!', 'q-neceser': '¡Un neceser para ti, para llevar tus cositas!', 'q-paraguas': '¡Un paraguas para ti, y que llueva tranquilo!', 'q-domicilio': '¡Domicilio gratis! ¡Este va por nuestra cuenta!', 'q-mayor': '¡No lo puedo creer! ¡Te ganaste el premio mayor!', 'fin2': '¡Gracias por elegirnos! Tu droguería, Los Andes.', 'fin3': '¡Que lo disfrutes mucho! Con cariño, Droguerías Los Andes.', 'fin4': '¡Nos vemos en tu próximo pedido!', 'fin5': 'En Droguerías Los Andes, ¡la ruleta te premia!', 'fin6': '¡Un abrazo grande de Droguerías Los Andes!', 'fin7': '¡Vuelve pronto, que aquí te esperamos!', 'fin8': '¡Cuídate mucho! Aquí siempre estamos para ti.', 'fin9': 'Pide, gira y gana, ¡con Droguerías Los Andes!', 'fin10': '¡Gracias por dejarnos cuidarte!'}
 LOTE=48
 # Voces jóvenes de Google que no son colombianas de origen: se les pide el acento con ESTILO
 JOVENES=[('Leda','juvenil'),('Laomedeia','animada'),('Zephyr','brillante'),('Aoede','fresca')]
@@ -126,6 +128,26 @@ def muestras():
     json.dump(hechas,open(PRU+'voces.json','w'),ensure_ascii=False,indent=1);t=int(time.time())
     open(PRU+'index.html','w').write('<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Escoge la voz</title><style>body{margin:0;padding:20px;background:#0a3cad;color:#fff;font:18px/1.4 system-ui}div{background:#06256f;border-radius:16px;padding:16px;margin:14px 0}audio{width:100%;margin-top:10px}</style><h1>Escoge la voz</h1><div><b>Todas seguidas</b><audio controls src="todas.mp3?'+str(t)+'"></audio></div>'+''.join(f'<div><b>Voz {i+1}</b> {html.escape(v["acento"].replace("Colombia Spanish","Colombiana de origen"))}<audio controls preload="none" src="{i+1}.mp3?{t}"></audio></div>' for i,v in enumerate(hechas)))
     aviso(f'Listo: {len(hechas)} muestras. Escúchalas en la dirección de la app agregando /pruebas/ al final.')
+def extras():
+    """Graba las frases de MAS que falten, con la voz que ya está puesta, sin tocar nada más."""
+    voz=json.load(open(VOZ+'estado.json'))['voz'];modelos=['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts'];malos=0;n_=14
+    for _ in range(18):
+        ix=json.load(open(VOZ+'indice.json'));falta=[k for k in MAS if '_'+k not in ix]
+        if not falta or not modelos:break
+        L=falta[:n_]
+        if len(L)<4:L+=[k for k in MAS if k not in L][:4-len(L)]  # Google rechaza textos muy cortos
+        try:y,sr=lote([MAS[k] for k in L],voz,modelos[0])
+        except SinCupo:modelos.pop(0);continue
+        except Rechazo as e:
+            print(e);malos+=1;time.sleep(5)
+            if malos>3:break
+            continue
+        f=VOZ+'mas.mp3';b=open(f,'rb').read() if os.path.exists(f) else b'';bien=0
+        for k,c in zip(L,y):
+            if c is not None and '_'+k not in ix:m=mp3(c,sr);ix['_'+k]=['mas',len(b),len(m)];b+=m;bien+=1
+        open(f,'wb').write(b);ix['_v']=str(int(time.time()));json.dump(ix,open(VOZ+'indice.json','w'),separators=(',',':'))
+        if bien<len(L)/2:n_=max(6,n_-4)
+    ix=json.load(open(VOZ+'indice.json'));falta=[k for k in MAS if '_'+k not in ix];aviso(f'Frases extra: {len(MAS)-len(falta)} de {len(MAS)}.'+(' Faltan: '+', '.join(falta) if falta else ''))
 def poner(cual):
     if re.fullmatch(r'\d',cual):
         try:voz=json.load(open(PRU+'voces.json'))[int(cual)-1]['id']
@@ -188,6 +210,6 @@ def poner(cual):
     t=sum(k.endswith('1') and k[0]!='_' for k in ix);aviso(f'Voz puesta: {voz}. Dice {t} de {len(set(map(clave,nom)))} nombres.'+('' if cupo else ' Google no aceptó más por hoy: ejecútalo mañana con la misma voz para completar los que faltan.'))
 if __name__=='__main__':
     if not CLAVE:raise SystemExit('Falta la clave: crea el secreto GEMINI_API_KEY en los ajustes del repositorio.')
-    try:muestras() if sys.argv[1]=='muestras' else poner(sys.argv[2].strip())
+    try:muestras() if sys.argv[1]=='muestras' else extras() if sys.argv[1]=='extras' else poner(sys.argv[2].strip())
     except SinCupo as e:raise SystemExit(f'Se acabó el cupo de Google por hoy: {e}')
     except Rechazo as e:raise SystemExit(str(e))
