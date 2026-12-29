@@ -15,9 +15,9 @@ async function cargar(cual){
     if(e.m){g.morphAttributes.position=e.m.map(m=>{const D=new Float32Array(e.n*3);if(m>=0){const q=new Int16Array(b,o+m,e.n*3);for(let i=0;i<D.length;i++)D[i]=q[i]/32767*e.ms}return new T.BufferAttribute(D,3)});g.morphTargetsRelative=true;if(e.mn)g.morphAttributes.normal=e.mn.map(m=>{const D=new Float32Array(e.n*3);if(m>=0){const q=new Int8Array(b,o+m,e.n*3);for(let i=0;i<D.length;i++)D[i]=q[i]/127*2}return new T.BufferAttribute(D,3)})}
     G[k]=g}
   return[G,h._]}
-const tex=(f,al)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.premultiplyAlpha=false;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+(al?'.webp':'.jpg')+'?v=14'});
+const tex=(f,al)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.premultiplyAlpha=false;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+(al?'.webp':'.jpg')+'?v=15'});
 // Personajes: 'chica' (persona real), 'peli' (tipo película) y 'mini' (muñequita). f: tamaño · alto: cuánto sube · x: dónde se para · gA: por dónde agarra la ruleta · leja, dy, dx: ajuste de cámara en primeros planos
-export const PERSONAJES={chica:{f:1,alto:0,x:-1.2,gA:158,leja:1,dy:0},peli:{f:.90,alto:-.163,x:-1.17,gA:176,leja:1.30,dy:-.13},mini:{f:.86,alto:-.25,x:-1.10,gA:187,leja:1.62,dy:-.20,banco:.45}};
+export const PERSONAJES={chica:{f:1,alto:0,x:-1.2,gA:158,leja:1,dy:0},peli:{f:.90,alto:-.163,x:-1.17,gA:176,leja:1.30,dy:-.13,muneca:1},mini:{f:.86,alto:-.25,x:-1.10,gA:187,leja:1.62,dy:-.20,banco:.45,muneca:1}};
 export async function makeGirl(logo,cual='chica'){const doll=cual!=='chica';
   const nom=doll?[]:['piel','polo','jean','zapa','ojos','dien','leng'],nal=doll?['icom']:['pest','ceja','pelo','icom'],[[G,H],...ts]=await Promise.all([cargar(cual),...nom.map(f=>tex(f)),...nal.map(f=>tex(f,1))]),X={};[...nom,...nal].forEach((k,i)=>X[k]=ts[i]);
   const g=new T.Group,cu=new T.Group;cu.scale.setScalar(ESC);g.add(cu);
@@ -43,7 +43,8 @@ export async function makeGirl(logo,cual='chica'){const doll=cual!=='chica';
     mo.onBeforeCompile=s=>{s.uniforms.mir=iris;s.uniforms.par=par_;s.fragmentShader='uniform vec2 mir;uniform float par;float tapa;\n'+s.fragmentShader.replace('#include <map_fragment>',`float der=step(1.5,vUv.x);vec2 w_=vec2(vUv.x-2.*der,vUv.y)-.5,e_=(w_-mir)*vec2(1.,${H.mini?'.86':'.93'});float r_=length(e_),b_=smoothstep(-.02,-.30,e_.y);vec3 ir=mix(vec3(.095,.032,.012),vec3(.46,.20,.065),b_)*(1.+.12*sin(atan(e_.y,e_.x)*38.));ir=mix(ir,vec3(.022,.008,.005),smoothstep(${(RI-.050).toFixed(3)},${(RI-.012).toFixed(3)},r_));ir=mix(vec3(.004),ir,smoothstep(${(PU-.012).toFixed(3)},${(PU+.012).toFixed(3)},r_));
       diffuseColor.rgb=mix(ir,vec3(.93,.92,.91),smoothstep(${(RI-.008).toFixed(3)},${(RI+.010).toFixed(3)},r_));diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.45,.46),smoothstep(.10,.40,w_.y));{float x_=(der>.5?-w_.x:w_.x)*.6-.015,z_=w_.y*.6+.005,t_=${n4(Q_[3])}-${n4(Q_[4])}*x_*x_+${n4(Q_[5])}*x_,o_=${n4(Q_[6])}+${n4(Q_[7])}*x_*x_+${n4(Q_[8])}*x_+.035,l_=mix(t_+.01,o_,par);tapa=smoothstep(-.004,.006,z_-l_);float plg=exp(-pow((z_-l_-.075)/.016,2.))*par;diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.35*exp(-max(l_-z_,0.)/.03)),vec3(.86,.50,.33)*(1.-.22*plg),tapa);}`)
       .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-tapa;material.roughness=mix(material.roughness,.6,tapa);').replace('#include <opaque_fragment>',`{float dr=step(1.5,vUv.x);vec2 h_=vec2(vUv.x-2.*dr,vUv.y)-.5-mir*.55;float k_=1.-smoothstep(.062,.074,length(h_-vec2(-.085,.115)));k_+=.8*(1.-smoothstep(.026,.036,length(h_-vec2(.095,-.115))));outgoingLight=mix(outgoingLight+diffuseColor.rgb*.10,vec3(1.25),clamp(k_,0.,1.)*(1.-tapa));}\n#include <opaque_fragment>`)};pon('ojos',mo,false);
-    pon('boca',new T.MeshStandardMaterial({color:0x4a1014,roughness:.7}),false);pon('dien',new T.MeshPhysicalMaterial({color:0xf6f1ea,roughness:.2,clearcoat:.5}),false);pon('leng',new T.MeshStandardMaterial({color:0xd9565f,roughness:.4}),false);
+    pon('boca',new T.MeshStandardMaterial({color:0x6e1a22,roughness:.8,emissive:0x3a0a10}),false);pon('dien',new T.MeshPhysicalMaterial({color:0xfaf6f0,roughness:.25,clearcoat:.5,emissive:0x4a4642}),false);pon('leng',new T.MeshStandardMaterial({color:0xe0636b,roughness:.45,emissive:0x4a1418}),false);
+    pon('labio',new T.MeshPhysicalMaterial({vertexColors:true,roughness:.42,clearcoat:.35,clearcoatRoughness:.3}),false);
     pon('pest',new T.MeshStandardMaterial({color:0x140a08,roughness:.55}),false);pon('ceja',new T.MeshStandardMaterial({color:0x4a2a1c,roughness:.75}),false);
     pon('pelo',borde(new T.MeshPhysicalMaterial({vertexColors:true,roughness:.46,clearcoat:.22,clearcoatRoughness:.35}),'.05,.035,.03','.35'));
   }else{
@@ -101,7 +102,7 @@ export async function makeGirl(logo,cual='chica'){const doll=cual!=='chica';
   const memo={},guarda=l=>(m,pole,pal,cur=.22,abr=.5,modo=0)=>{brazo[l]={g:memo[l],t:m.clone(),pole:pole.clone(),pal:pal.clone(),cur,abr,modo,dobla:0}};
   return{ligero,cfg:PERSONAJES[cual],B,g,torso,head,tail,faces:Object.values(X),L:guarda('r'),R:guarda('l'),
     // labios: aa,ee,ih,oh,ou de 0 a 1 · par: párpado · son: sonrisa · mira: punto del mundo
-    gesto(par,boca,son,mira,ceja=0,ap=0,man=0){pone('mandi',man);
+    gesto(par,boca,son,mira,ceja=0,ap=0,man=0,efe=0,le=0){pone('mandi',man);if(doll){pone('efe',efe);pone('lengua',le)}
       pone('blink',doll?Math.min(1,par*1.05):par*1.22);if(par_)par_.value=Math.min(1,par*1.05);['aa','ee','ih','oh','ou'].forEach((n,i)=>pone(n,boca[i]));pone('smile',son);pone('cejas',ceja);pone('aprieta',ap);pone('abre',(doll?.9:.10)*(1-par));
       torso.updateMatrix();const r=torso.rotation;giraA('pelvis',0,0,.035-r.z*.12);giraA('spine_01',.02+r.x*.3,r.y*.3,-.045+r.z*.4);giraA('spine_02',r.x*.35,r.y*.35,-.01+r.z*.4);giraA('spine_03',-.02+r.x*.35,r.y*.35,.02+r.z*.32);B.spine_03.scale.setScalar(1);
       // apoyo en una pierna, la otra suelta

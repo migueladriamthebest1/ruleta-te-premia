@@ -38,14 +38,15 @@ bot0=lambda x:(-.215+2.6*x*x-.02*x) if mini else (-.175+2.6*x*x+.05*x)
 OW=.20 if mini else .185
 def abre(x,z):v=np.abs(x)-ex;zz=z-ez;return np.maximum(np.maximum(zz-top0(v),bot0(v)-zz),np.abs(v)-OW)
 mz=-.52 if mini else -.545;mw=.20 if mini else .22;AB=(mw,mz+.05,mz,mz-.14) # boca esculpida: ancho, comisura, centro de arriba, centro de abajo
-curva=lambda s,u:(s[2]+(s[1]-s[2])*u*u,s[3]+(s[1]-s[3])*u*u)
+def curva(s,u): # orilla de arriba y de abajo; s[4]: 2 = sonrisa en punta, 1 = boca redonda
+    f=np.maximum(1-u*u,0)**((s[4] if len(s)>4 else 2.)/2);return s[1]+(s[2]-s[1])*f,s[1]+(s[3]-s[1])*f
 def boca(x,z):t,b=curva(AB,x/mw);return np.maximum(np.maximum(z-t,b-z)*.8,np.abs(x)-mw)
-def cara(P):
+def cara(P,corte=True):
     X=P.copy();X[...,0]=np.abs(X[...,0]);d=carabase(P)
     d=smin(d,el(P,(0,-.985,-.27),(.085,.10,.075)) if mini else smin(el(P,(0,-1.0,-.285),(.095,.12,.08)),el(X,(.075,-.93,-.30),(.055,.07,.05)),.06),.12 if mini else .10)
     if not mini:d=smin(d,rc(P,A(0,-.93,-.02),A(0,-1.0,-.24),.05,.06),.16)
     d=smin(d,el(X,(.97,.10,-.14),(.09,.17,.21)),.08);d=smin(d,ojo(P,.028),.07);d=smax(d,-np.maximum(abre(P[...,0],P[...,2]),P[...,1]+.55),.018)
-    return smax(d,-np.maximum(boca(P[...,0],P[...,2]),P[...,1]+.60),.026)
+    return smax(d,-np.maximum(boca(P[...,0],P[...,2]),P[...,1]+.60),.026) if corte else d
 # ------- cuerpo -------
 if mini:tor=[(A(0,1.19,.0),(.168,.135,.118)),(A(0,1.02,.012),(.180,.165,.142)),(A(0,.91,.012),(.195,.105,.150))];hem=.745;zt=1.335;prof=.135;ab=.62
 else:tor=[(A(0,1.205,-.012),(.158,.105,.100)),(A(0,1.145,.022),(.134,.095,.106)),(A(0,1.0,-.005),(.124,.15,.094)),(A(0,.86,-.005),(.148,.14,.112))];hem=.685;zt=1.335;prof=.150;ab=.50
@@ -126,17 +127,19 @@ D['piel']=d=malla(piel,hc-A(b,max(hs*1.2,hc[1]-1.11),b),hc+A(b,hs*1.2,b),.0024*k
 # color de la piel
 q=loc(p);x=np.abs(q[:,0]);c=np.repeat(PIEL[None],len(p),0);mx=lambda c,m,k:c*(1-m[:,None])+m[:,None]*lin(k);fr=q[:,1]<-.2
 c=mx(c,.42*np.exp(-((x-.56)/.20)**2-((q[:,2]+.36)/.15)**2)*fr,'E8705F');c=mx(c,np.exp(-(q[:,0]/.12)**2-((q[:,2]+.30)/.10)**2)*(q[:,1]<-.85)*.30,'E0705C')
-c=mx(c,(.45 if mini else .72)/(1+np.exp((boca(q[:,0],q[:,2])-.036)/.008))*(q[:,1]<-.5),'C9525A');c=mx(c,np.exp(-(np.maximum(abre(q[:,0],q[:,2]),0)/.05)**2)*(q[:,2]>ez+.05)*(q[:,1]<-.3)*.35,'9A5B48');d['c']=c
+c=mx(c,.55/(1+np.exp((boca(q[:,0],q[:,2])-.012)/.008))*(q[:,1]<-.5)*0,'B8545A');_z=(np.abs(boca(q[:,0],q[:,2]))<.09)&(q[:,1]<-.3);_h=np.zeros(len(q));_h[_z]=ss(q[_z,1]-frente(lambda P:cara(P,False),q[_z,0],q[_z,2]),.006,.020);_h=np.maximum(_h,_z*ss(-boca(q[:,0],q[:,2]),-.004,.004));c=mx(c,_h,'7A2028');c=mx(c,np.exp(-(np.maximum(abre(q[:,0],q[:,2]),0)/.05)**2)*(q[:,2]>ez+.05)*(q[:,1]<-.3)*.35,'9A5B48');d['c']=c
 cu=1/(1+np.exp((cuello(p)-cara(q)*hs)/.004))*(p[:,1]<hc[1]-hs*.5);u=ss(p[:,1],1.27,hc[1]-hs*.85);pesos(d,[('head',(1-cu)+cu*ss(u,.55,1)),('neck_01',cu*ss(u,.0,.5)*(1-ss(u,.55,1))),('spine_03',cu*(1-ss(u,0,.5)))])
 # ------- gestos -------
-BN=(mw,mz+.018,mz-.050,mz-.053) # boca cerrada
-S_=dict(smile=((.045,.058,.006,-.040),.0),aa=((-.005,-.03,.03,-.165),.0),ee=((.025,.005,.022,-.075),.0),ih=((.03,.01,.014,-.048),.0),oh=((-.055,-.040,.035,-.120),.03),ou=((-.085,-.040,.022,-.075),.05),aprieta=((.004,0,-.004,.004),-.008),mandi=((0,-.012,0,-.05),.0))
+BN=(.182 if mini else .195,mz+.010,mz-.050,mz-.0525,2.) # boca en reposo, cerrada
+# por sonido: ancho, comisura, arriba, abajo, redondez | hacia adelante | grosor del labio de arriba y de abajo | mentón
+S_=dict(smile=((.056,.052,.004,-.006,0),-.006,(-.10,-.06),0),aa=((-.004,-.018,.034,-.172,-.35),.0,(-.05,-.05),.030),ee=((.034,.012,.026,-.088,-.05),-.004,(-.10,-.08),.008),ih=((.044,.016,.024,-.055,0),-.006,(-.14,-.10),0),oh=((-.074,-.042,.036,-.128,-.95),.040,(.12,.10),.018),ou=((-.108,-.046,.010,-.056,-1.),.078,(.30,.22),0),aprieta=((.004,.004,-.004,.004,0),.006,(-.42,-.42),0),mandi=((0,-.010,0,-.050,0),.0,(0,0),.05),efe=((.012,.004,.030,-.004,0),-.010,(-.05,-.35),0))
 def labio(q,s,pr=0,jaw=0,sigue=True):
+    s=(s[0]-.004,s[1],s[2]+.018,s[3]-.024,*s[4:]) # el corte de la piel queda escondido debajo de los labios
     x,y,z=q.T;u=x/mw;uc=np.clip(u,-1,1);T0,B0=curva(AB,uc);T1,B1=curva(s,uc);ff=ss(-y,.40,.62);lat=np.exp(-(np.maximum(np.abs(u)-1,0)*mw/.13)**2)
     dz=np.where(z>=T0,(T1-T0)*np.exp(-(np.maximum(z-T0,0)/.13)**2),np.where(z<=B0,(B1-B0)*np.exp(-(np.maximum(B0-z,0)/(.13 if mini else .24))**2),(T1-T0)+((B1-B0)-(T1-T0))*(T0-z)/np.maximum(T0-B0,1e-6)))*lat
     dv=np.maximum(np.maximum(z-T0,B0-z),0);dx=uc*(s[0]-mw)*np.exp(-(dv/.19)**2)*np.exp(-(np.maximum(np.abs(u)-1,0)*mw/.20)**2)
     if jaw:dz=dz-jaw*np.exp(-((z+.88)/.25)**2)*np.exp(-(x/.40)**2)
-    x1,z1=x+dx*ff,z+dz*ff;dy=(Yc(x1,z1)-Yc(x,z)) if sigue else 0*x;dy=np.where(np.isfinite(dy)&(np.abs(dy)<.3),dy,0)-pr*np.exp(-(dv/.09)**2)*np.exp(-(np.maximum(np.abs(u)-.6,0)*mw/.08)**2);return np.stack([x1,y+dy*ff,z1],1)
+    x1,z1=x+dx*ff,z+dz*ff;dy=(Yc(x1,z1)-Yc(x,z)) if sigue else 0*x;dy=np.where(np.isfinite(dy)&(np.abs(dy)<.3),dy,0)+.016*np.exp(-(dv/.022)**2)*(np.abs(u)<1.08)-pr*np.exp(-(dv/.09)**2)*np.exp(-(np.maximum(np.abs(u)-.6,0)*mw/.08)**2);return np.stack([x1,y+dy*ff,z1],1)
 def parpado(q,k,off,lin_=False):
     x,y,z=q.T;v=np.clip(np.abs(x)-ex,-OW,OW);T0,B0=ez+top0(v),ez+bot0(v);T1=B0+.035 if k>0 else T0+.030;lat=np.exp(-(np.maximum(np.abs(np.abs(x)-ex)-OW,0)/.05)**2);ff=ss(-y,.30,.5)
     dz=np.where(z>=(T0+B0)/2,(T1-T0)*(1 if lin_ else np.exp(-(np.maximum(z-T0,0)/.15)**2)),(.03 if k>0 else 0)*np.exp(-(np.maximum(B0-z,0)/.08)**2))*lat*ff;z1=z+dz;y1=y+np.where(np.abs(dz)>1e-5,Yc(x,z1)-Yc(x,z),0)
@@ -145,12 +148,37 @@ def parpado(q,k,off,lin_=False):
 q1=labio(q,BN);d['p']=mun(q1);n0=normal(d['p'],d['t']);d['n']=n0;d['mn']={}
 suma=lambda s:tuple(a+b for a,b in zip(BN,s))
 def gesto(d,g,p1):d['m'][g]=(p1-d['p']);d['mn'][g]=normal(p1,d['t'])-n0
-for g,(s,pr) in S_.items():
-    r=labio(q,suma(s),pr,(.02 if mini else .055) if g=='mandi' else (0 if mini else .03) if g=='aa' else 0)
+for g,(s,pr,gr,jaw) in S_.items():
+    r=labio(q,suma(s),pr*.6,jaw*(.35 if mini else 1.))
     if g=='smile':a=np.exp(-((np.abs(r[:,0])-.47)/.17)**2-((r[:,2]+.36)/.16)**2)*(r[:,1]<-.3);r[:,2]+=.030*a;r[:,1]-=.030*a
     r=q1+(r-q1)*(1-cu)[:,None];gesto(d,g,mun(r))
 gesto(d,'abre',mun(q1+(parpado(q,-1,0)-q)));print('cara',len(p),len(d['t']),round(time.time()-t0))
 def cabeza(d,w=None):pesos(d,[('head',1.)])
+# labios: un anillo continuo con arco de cupido, más lleno abajo
+Ys=lambda x,z:frente(lambda P:cara(P,False),x,z)
+KN,MN=112,13
+def anillo(s,pr,gr,mete=0):
+    a=np.linspace(0,2*np.pi,KN,endpoint=False);u=np.sin(a);ar=np.cos(a)>=0;T1,B1=curva(s,u);x=s[0]*u;z=np.where(ar,T1,B1);C=np.stack([x,z],1)
+    t=np.roll(C,-1,0)-np.roll(C,1,0);n=np.stack([-t[:,1],t[:,0]],1);n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
+    ref=np.stack([u*.9,np.where(ar,1,-1)*np.sqrt(np.maximum(1-u*u,0))+1e-6],1);n=np.where((n*ref).sum(1,keepdims=True)<0,-n,n);n=n*.55+ref*.45
+    for _ in range(5):n=(np.roll(n,1,0)+n*2+np.roll(n,-1,0))/4
+    n/=np.linalg.norm(n,axis=1,keepdims=True);k=np.maximum(np.cos(a),0)**.62;j=np.maximum(-np.cos(a),0)**.55;v=np.abs(u)
+    hu=(.040*(1+gr[0]))*k*(1+.20*np.exp(-((v-.30)/.17)**2)-.22*np.exp(-(v/.12)**2));hl=(.050*(1+gr[1]))*j*(1+.12*np.exp(-(v/.45)**2));th=.021+hu+hl;bu=.009+(.024*(1+gr[0]))*k+(.031*(1+gr[1]))*j
+    X=[]
+    for m in range(MN):
+        f=-.55+(np.pi+.25+.55)*m/(MN-1);o=th*(1-np.cos(f))/2*np.sign(1);d=bu*np.sin(f);xz=C+n*o[:,None];y=Ys(xz[:,0],xz[:,1])
+        y=y-d-pr*np.exp(-(o/.09)**2)+(mete*(~ar)*np.cos(a)**2 if mete else 0);X.append(np.stack([xz[:,0],y,xz[:,1]],1))
+    return np.stack(X,1).reshape(-1,3)
+def tlab():
+    T=[]
+    for i in range(KN):
+        for m in range(MN-1):a=i*MN+m;b_=((i+1)%KN)*MN+m;T+=[(a,b_,b_+1),(a,b_+1,a+1)]
+    return np.array(T)
+r0=anillo(BN,0,(0,0));D['labio']=e=dict(p=mun(r0),t=tlab(),m={},mn={});n0_=normal(e['p'],e['t'])
+if (n0_.reshape(KN,MN,3)[:,MN//2,2]).mean()<0:e['t']=e['t'][:,::-1];n0_=-n0_
+e['n']=n0_
+for g,(s_,pr,gr,_j) in S_.items():w_=mun(anillo(suma(s_),pr,gr,.010 if g=='efe' else 0));e['m'][g]=w_-e['p'];e['mn'][g]=normal(w_,e['t'])-n0_
+an_=np.repeat(np.arange(KN),MN);fi=np.tile(np.linspace(0,1,MN),KN);dentro=np.exp(-(fi/.22)**2)[:,None];e['c']=lin('E3897C')*(1-dentro)+lin('A5434A')*dentro;cabeza(e)
 # pestañas y cejas
 yo=lambda x,z:np.minimum(frente(cara,x,z+.012),frente(ojo,x,z))
 def linea(fz,x0,x1,rs,n,off,yf,nv,suma_=None):
@@ -177,9 +205,10 @@ if (c_*e['n'][e['t'][:,0]]).sum()<0:e['t']=e['t'][:,::-1]
 # boca por dentro
 yb=float(Yc(0,mz)[0]);caja=lambda a,b_:(mun(A(a[0],b_[1],a[2])),mun(A(b_[0],a[1],b_[2])))
 D['boca']=e=malla(lambda P:el(loc(P),(0,yb+.30,mz-.04),(.34,.20,.26))*hs,*caja(A(-.45,-1.2,mz-.4),A(.45,-.2,mz+.3)),.004*k,900);cabeza(e)
-D['dien']=e=malla(lambda P:np.maximum(el(loc(P),(0,yb+.17,mz+.035),(.245,.115,.110)),-(loc(P)[...,2]-(mz-.092)))*hs,*caja(A(-.4,-1.2,mz-.2),A(.4,-.3,mz+.25)),.0022*k,1500);cabeza(e)
+D['dien']=e=malla(lambda P:np.maximum(el(loc(P),(0,yb+.17,mz+.035),(.235,.115,.110)),-(loc(P)[...,2]-(mz-.104)))*hs,*caja(A(-.4,-1.2,mz-.2),A(.4,-.3,mz+.25)),.0022*k,1500);cabeza(e)
 D['leng']=e=malla(lambda P:el(loc(P),(0,yb+.19,mz-.165),(.125,.10,.060))*hs,*caja(A(-.4,-1.2,mz-.4),A(.4,-.3,mz+.2)),.0025*k,700);cabeza(e);z_=np.zeros_like(e['p']);z_[:,1]=1
-for g,a in(('aa',-.030),('mandi',-.04),('ee',.035),('ih',.035),('oh',-.01)):e['m'][g]=z_*a*hs
+for g,a in(('aa',-.030),('mandi',-.03),('ee',.030),('ih',.040),('oh',-.01)):e['m'][g]=z_*a*hs
+q_=loc(e['p']);pu=ss(-q_[:,1],-yb-.25,-yb-.10)[:,None];e['m']['lengua']=(A(0,.115,.045)*pu+A(0,.03,0))*hs
 # pelo
 D['pelo']=e=malla(pelo,mun(A(-1.45,1.5,largo-.15)),mun(A(1.45,-1.5,1.45)),.0030*k,24000);r=loc(e['p']);z=np.clip((r[:,2]+1.6)/2.6,0,1)[:,None];e['c']=lin('8E5638')*(1-z)+PELO*z;w=ss(r[:,2],largo,-.75);pesos(e,[('head',.35+.65*w),('spine_03',(1-w)*.65+1e-6)])
 print('pelo',len(e['p']),round(time.time()-t0))
@@ -235,7 +264,7 @@ for y in(.55,.80,.92,1.02,1.12,1.20,1.27,1.34):
     PF.append([y,round(float(rx)+.012,3),round(float(zf+zb)/2+.012,3),round(float(zf-zb)/2,3)])
 PF[-2][1:]=[.10,.09,.0];PF[-1][1:]=[.05,.055,0]
 W['eye_l']=mun(A(ex,eye_y,ez));W['eye_r']=mun(A(-ex,eye_y,ez))
-GE=H0['gestos'];B=b'';HH={'_':{'huesos':[[n,PA[n],*np.round(W[n],5).tolist()] for n in JN],'gestos':GE,'eq':[ex,ez,OW,.205 if mini else .185,2.85 if mini else 3.0,.10 if mini else .12,-.215 if mini else -.175,2.6,-.02 if mini else .05],'inc':float(INC),'PF':PF,'cab':[float(hc[1]+.02*hs),float(hc[2]-.03*hs),float(hs*1.12),float(hc[1]-hs*.93)],'del':DEL,'mini':mini}}
+GE=H0['gestos']+['efe','lengua'];B=b'';HH={'_':{'huesos':[[n,PA[n],*np.round(W[n],5).tolist()] for n in JN],'gestos':GE,'eq':[ex,ez,OW,.205 if mini else .185,2.85 if mini else 3.0,.10 if mini else .12,-.215 if mini else -.175,2.6,-.02 if mini else .05],'inc':float(INC),'PF':PF,'cab':[float(hc[1]+.02*hs),float(hc[2]-.03*hs),float(hs*1.12),float(hc[1]-hs*.93)],'del':DEL,'mini':mini}}
 def pon(a):
     global B
     o=len(B);B+=a.tobytes();B+=b'\0'*(-len(B)%4);return o

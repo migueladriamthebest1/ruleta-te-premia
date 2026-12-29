@@ -12,8 +12,8 @@ export function relieve(n,f,k,rx,ry){const h=new Float32Array(n*n);for(let y=0;y
 
 // La droguería viene armada y ya iluminada (fuente/tienda: Python + Blender Cycles): cada punto trae su luz real.
 // Los modelos viajan comprimidos (pesan menos de la mitad) y se abren en el teléfono
-export async function trae(n){const v='?v=14';if(self.DecompressionStream)try{const r=await fetch(n+'.gz'+v);if(r.ok){const b=await r.arrayBuffer(),u=new Uint8Array(b);return u[0]===31&&u[1]===139?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b}}catch{}const r=await fetch(n+v);if(!r.ok)throw Error(n);return r.arrayBuffer()}
-export async function cargaTienda(){const v='?v=14',im=f=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+v});
+export async function trae(n){const v='?v=15';if(self.DecompressionStream)try{const r=await fetch(n+'.gz'+v);if(r.ok){const b=await r.arrayBuffer(),u=new Uint8Array(b);return u[0]===31&&u[1]===139?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b}}catch{}const r=await fetch(n+v);if(!r.ok)throw Error(n);return r.arrayBuffer()}
+export async function cargaTienda(){const v='?v=15',im=f=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+v});
   const[b,atlas,deco]=await Promise.all([trae('tienda.bin'),im('icomprod.webp'),im('deco.webp')]);const n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n,G={};
   for(const k of['prod','mueble','deco','luz','piso']){const e=h[k],g=new T.BufferGeometry,q=new Uint16Array(b,o+e.p,e.n*3),P=new Float32Array(e.n*3);for(let i=0;i<P.length;i++)P[i]=e.lo[i%3]+q[i]/65535*e.e[i%3];g.setAttribute('position',new T.BufferAttribute(P,3));const u=new Uint16Array(b,o+e.u,e.n*2);g.setAttribute('uv',new T.BufferAttribute(u,2,true));g.setAttribute('luz',new T.BufferAttribute(new Uint8Array(b,o+e.c,e.n*4),4,true));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(b,o+e.no,e.n*4),4,true));g.setIndex(new T.BufferAttribute(new(e.b?Uint32Array:Uint16Array)(b,o+e.i,e.t),1));G[k]=g}
   return{G,h,atlas,deco}}
@@ -47,7 +47,7 @@ export function chispas(S,punta){
 
 // Planos de cámara. Cada uno: desde, hasta, mira desde/hasta, lente, foco, desenfoque
 // Cuántas versiones hay de cada cosa. app.js elige una de cada una por giro, sin repetir la anterior
-export const VARIA={saludo:14,espera:14,festejo:14,cierre:4,reaccion:7,gozo:7,aparece:4,confeti:3,luces:3,entra:9,saluda:10,agarra:9,giro:8,emocion:10,suspenso:9,final:5,golpe:6,fiesta:8,regalo:8,heroe:9,invita:8,nervio:8,adios:6,gracias:12,gira:10,emo:8,felic:8,premio:2,fin:10};
+export const VARIA={saludo:18,espera:18,festejo:18,cierre:4,reaccion:7,gozo:7,aparece:4,confeti:3,luces:3,entra:9,saluda:10,agarra:9,giro:8,emocion:10,suspenso:9,final:5,golpe:6,fiesta:8,regalo:8,heroe:9,invita:8,nervio:8,adios:6,gracias:12,gira:10,emo:8,felic:8,premio:2,fin:10};
 export function camaras(cam,aj={leja:1,dy:0}){
   const p=V(),m=V(),f=V(),A=(a,b,c,d,v,foco,ap,giro=0)=>({a:V(...a),b:V(...b),c:V(...c),d:V(...d),v,foco:V(...foco),ap,giro});
   const cara=[-1.2,2.66,.62],flecha=[1.57,2.45,.15],premio=[.7,1.5,1.6],eje=[.42,2.45,.15];
