@@ -278,7 +278,7 @@ async function boot(){
   // Voz: frases grabadas en voz/*.mp3; el índice dice dónde empieza y cuánto ocupa cada una
   let VI=null,VIP=null,LAB=null,SEG=[];const packs={};
   // Canciones de la campaña (musica/): la música acompaña todo el video y el coro cantado entra completo mientras gira la ruleta; ella lo canta. 'mayor' suena solo con el premio mayor.
-  const CANTA=self.CANCION??false,CAN={};let song=null,CJ=null;
+  const CANTA=self.CANCION??true,CAN={};let song=null,CJ=null;
   const cancion=async n=>{if(CAN[n]?.a)return CAN[n];try{CJ||=await fetch('musica/canciones.json').then(r=>r.json());const b=await fetch(`musica/${n}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});return CAN[n]={...CJ[n],n,a:await ac.decodeAudioData(b)}}catch{return null}};
   const escogeCancion=async id=>{song=null;DUR=7.2;if(!CANTA||!ac)return;let u='';try{u=localStorage.getItem('ruleta-cancion')||''}catch{}const n=self.CUALCANCION||(u==='ruleta1'?'ruleta2':u==='ruleta2'?'ruleta1':rnd()<.5?'ruleta1':'ruleta2');const s=await cancion(n);if(!s)return;try{localStorage.setItem('ruleta-cancion',n)}catch{}song={s,m:id==='mayor'?await cancion('mayor'):null};DUR=s.h1-s.h0-.35};
   const nk=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z ]/g,'').trim(),pack=p=>packs[p]||=(p==='base'&&self.VOZ?Promise.resolve(Uint8Array.from(atob(self.VOZ),c=>c.charCodeAt(0)).buffer):fetch(`voz/${p}.mp3?v=${VI&&VI._v||''}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})).catch(()=>{delete packs[p];return null});
@@ -358,7 +358,7 @@ async function boot(){
   self.claude?.hot?.snapshot?.(()=>({nom:$('nom').value,val:$('val').value}));const back0=d=>{if(d?.nom)$('nom').value=d.nom};self.claude?.hot?.ready?self.claude.hot.ready(back0):back0(self.claude?.hot?.data);
 
   const LAP=fetch('voz/labios.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{LAB=j}).catch(()=>{});
-  VIP=(self.VOZI?Promise.resolve(self.VOZI):fetch('voz/indice.json',{cache:'no-cache'}).then(r=>r.json())).then(async j=>{await LAP;VI=j;pack('base')}).catch(()=>{});
+  VIP=(self.VOZI?Promise.resolve(self.VOZI):fetch('voz/indice.json',{cache:'no-cache'}).then(r=>r.json())).then(async j=>{await LAP;VI=j;await pack('base');if(CANTA)for(const n of['canciones.json','ruleta1.mp3','ruleta2.mp3','mayor.mp3'])await fetch('musica/'+n).catch(()=>{})}).catch(()=>{});
   $('nom').addEventListener('input',()=>{const v=$('nom').value,k=nameKey(v);if(k)pack(VI[k+'1'][0]);$('voz').textContent=nk(v).length>2&&VI?(k?'La chica dirá su nombre.':'La chica saludará sin decir el nombre.'):''});
   const clock=()=>performance.now()/1000;
   G.faces.forEach(t=>R.initTexture(t));$('load').remove();$('stage').append(R.domElement);R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Ruleta de premios en 3D con una chica de Droguerías Los Andes');$('go').disabled=false;
