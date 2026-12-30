@@ -12,10 +12,10 @@ const ITEMS={
   obsequio:{n:'Obsequio sorpresa',m:'un obsequio sorpresa',k:'inst'},
   alcancia:{n:'Alcancía',m:'una alcancía',k:'inst'},
   termo:{n:'Termo',m:'un termo',k:'esp'},
-  caramanola:{n:'Caramañola',m:'una caramañola',k:'esp'},
+  termo2:{n:'Termo',m:'un termo',k:'esp',voz:'termo',lista:'Termo deportivo (tapa negra)'},
   alcancia2:{n:'Alcancía grande',m:'una alcancía grande',k:'esp'},
   mug:{n:'Mug',m:'un mug',k:'esp'},
-  neceser:{n:'Neceser',m:'un neceser',k:'esp'},
+  cartuchera:{n:'Cartuchera',m:'una cartuchera',k:'esp'},
   paraguas:{n:'Paraguas',m:'un paraguas',k:'esp'},
   gorra:{n:'Gorra Electrolit',m:'una gorra de Electrolit',k:'esp'},
   subrayador:{n:'Subrayador Sunday’s',m:'un subrayador de Sunday’s',k:'esp'},
@@ -78,7 +78,7 @@ async function boot(){
     for(const[a,b,t]of SL){const blue=t==='dom'||t==='esp',A=(a-90)*Math.PI/180,B=(b-90)*Math.PI/180,p=g.createRadialGradient(0,0,h*.2,0,0,ri);if(blue){p.addColorStop(0,'#1668ea');p.addColorStop(.7,'#0b43c4');p.addColorStop(1,'#08309c')}else{p.addColorStop(0,'#ffffff');p.addColorStop(.75,'#f1f4fb');p.addColorStop(1,'#cfd6e6')}
       g.fillStyle=p;g.beginPath();g.moveTo(0,0);g.arc(0,0,ri,A,B);g.fill();g.save();g.rotate((A+B)/2);g.fillStyle=blue?'#fff':'#0b2f94';const cx=h*.555;
       const L=(s,z,y,mw)=>{g.font=`${z}px Anton`;g.fillText(s,cx,y,mw)};
-      if(t==='dom'){g.translate(h*.04,0);L('DOMICILIO',h*.074,-h*.04);L('GRATIS',h*.074,h*.044)}else if(t==='may'){g.translate(h*.035,0);L('PREMIO MAYOR',h*.082,3)}else{L(t==='esp'?'PREMIO ESPECIAL':'PREMIO INSTANTÁNEO',t==='esp'?h*.112:h*.1,-h*.04,h*.52);L(t==='esp'?'TERMOS · CARAMAÑOLAS · NECESERES':'MUESTRAS · LAPICEROS · OBSEQUIOS',h*.052,h*.06,h*.5)}
+      if(t==='dom'){g.translate(h*.04,0);L('DOMICILIO',h*.074,-h*.04);L('GRATIS',h*.074,h*.044)}else if(t==='may'){g.translate(h*.035,0);L('PREMIO MAYOR',h*.082,3)}else{L(t==='esp'?'PREMIO ESPECIAL':'PREMIO INSTANTÁNEO',t==='esp'?h*.112:h*.1,-h*.04,h*.52);L(t==='esp'?'TERMOS · CARTUCHERAS':'MUESTRAS · LAPICEROS · OBSEQUIOS',h*.052,h*.06,h*.5)}
       g.restore()}
     g.strokeStyle='rgba(10,30,90,.28)';g.lineWidth=10;g.beginPath();g.arc(0,0,ri-3,0,TAU);g.stroke()});
   const ft=tx(faceC);ft.anisotropy=LOW?8:16;
@@ -210,7 +210,7 @@ async function boot(){
   // ---------- Labios ----------
   // Cada letra tiene su forma de boca: [abre, estira, redondea]. Se reparten sobre la parte sonora de la voz.
   const BOCA={a:[.92,.25,0],e:[.55,.55,0],i:[.28,.85,0],o:[.60,0,.85],u:[.28,0,1],m:[0,.1,0],b:[0,.1,0],p:[0,.1,0],f:[.10,.3,0],v:[.04,.2,0],s:[.16,.5,0],z:[.16,.5,0],c:[.22,.3,0],t:[.20,.35,0],d:[.24,.3,0],n:[.22,.3,0],'ñ':[.22,.5,0],l:[.32,.3,0],r:[.28,.25,0],j:[.36,.2,0],g:[.32,.15,.1],k:[.30,.2,0],q:[.3,.2,0],x:[.24,.4,0],y:[.22,.6,0],w:[.24,0,.9]};
-  const TX={_hola:'hola',_gracias:'gracias por tu pedido, vamos a girar la ruleta',_gira:'gira, gira, gira, que sera',_felic:'felicitaciones',_fin:'gracias por preferir droguerias los andes','_p-muestras':'te ganaste unas muestras','_p-lapicero':'te ganaste un lapicero','_p-obsequio':'te ganaste un obsequio sorpresa','_p-termo':'te ganaste un termo','_p-gorra':'te ganaste una gorra de electrolit','_p-subrayador':'te ganaste un subrayador de sandeis','_p-limpiagafas':'te ganaste un limpiagafas de sigfrid','_p-caramanola':'te ganaste una caramañola','_p-alcancia':'te ganaste una alcancia','_p-alcancia2':'te ganaste una alcancia grande','_p-mug':'te ganaste un mug','_p-neceser':'te ganaste un neceser','_p-paraguas':'te ganaste un paraguas','_p-domicilio':'tu domicilio te sale gratis','_p-mayor':'el premio mayor es tuyo'};
+  const TX={_hola:'hola',_gracias:'gracias por tu pedido, vamos a girar la ruleta',_gira:'gira, gira, gira, que sera',_felic:'felicitaciones',_fin:'gracias por preferir droguerias los andes','_p-muestras':'te ganaste unas muestras','_p-lapicero':'te ganaste un lapicero','_p-obsequio':'te ganaste un obsequio sorpresa','_p-termo':'te ganaste un termo','_p-cartuchera':'te ganaste una cartuchera','_p-gorra':'te ganaste una gorra de electrolit','_p-subrayador':'te ganaste un subrayador de sandeis','_p-limpiagafas':'te ganaste un limpiagafas de sigfrid','_p-caramanola':'te ganaste una caramañola','_p-alcancia':'te ganaste una alcancia','_p-alcancia2':'te ganaste una alcancia grande','_p-mug':'te ganaste un mug','_p-neceser':'te ganaste un neceser','_p-paraguas':'te ganaste un paraguas','_p-domicilio':'tu domicilio te sale gratis','_p-mayor':'el premio mayor es tuyo'};
   const EQ={a:'a',e:'e',i:'i',o:'o',u:'u',m:'m',b:'m',p:'m',v:'m',f:'f',s:'s',z:'s',c:'s',j:'k',g:'k',k:'k',q:'k',y:'c',w:'u'};
   function labios(k,env){const L=[],s=(TX[k]||(k.endsWith('2')?'felicitaciones ':'hola ')+k.slice(0,-1)).replace(/g([ei])/g,'j$1').replace(/([qg])u(?=[ei])/g,'$1').replace(/ch|ll/g,'y').replace(/rr/g,'r').replace(/h/g,'');
     // las comas son pausas: cada trozo del texto cae en su trozo sonoro si el audio las tiene
@@ -282,7 +282,7 @@ async function boot(){
   async function clip(k){const i=VI&&VI[k];if(!i||!ac)return null;const b=await pack(i[0]);if(!b)return null;const a=await ac.decodeAudioData(b.slice(i[1],i[1]+i[2])),d=a.getChannelData(0),n=Math.floor(a.sampleRate/50),env=[];for(let j=0;j<d.length;j+=n){let s=0;for(let q=j;q<Math.min(d.length,j+n);q++)s+=d[q]*d[q];env.push(Math.sqrt(s/n))}const mx=Math.max(...env,.001);const E=env.map(x=>x/mx);return{a,env:E,d:a.duration,K:LAB?.[k]||labios(k,E)}}
   // cada giro escoge un saludo, un ánimo, un suspenso, una felicitación, una forma de anunciar el premio y una despedida (herramientas/voz_google.py, MAS)
   const fr=(k,i)=>i&&VI[`_${k}${i+1}`]?`_${k}${i+1}`:'_'+k;
-  async function lines(name,id,va={}){try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola',fr('gracias',va.gracias),fr('gira',va.gira),va.felic?fr('felic',va.felic):n&&VI[n+'2']?n+'2':'_felic',va.premio&&VI['_q-'+id]?'_q-'+id:'_p-'+id,fr('fin',va.fin),VI['_emo'+((va.emo||0)+1)]&&va.nervio!=null?'_emo'+((va.emo||0)+1):''].map(clip));if(c.some((x,i)=>!x&&i!==4&&i!==6))return null;return c}catch{return null}}
+  async function lines(name,id,va={}){id=ITEMS[id]?.voz||id;try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola',fr('gracias',va.gracias),fr('gira',va.gira),va.felic?fr('felic',va.felic):n&&VI[n+'2']?n+'2':'_felic',va.premio&&VI['_q-'+id]?'_q-'+id:'_p-'+id,fr('fin',va.fin),VI['_emo'+((va.emo||0)+1)]&&va.nervio!=null?'_emo'+((va.emo||0)+1):''].map(clip));if(c.some((x,i)=>!x&&i!==4&&i!==6))return null;return c}catch{return null}}
   const layout=c=>{SEG=[];if(!c){plan(2,5.6);return}const put=(x,at)=>{SEG.push({...x,at});return at+x.d};let e=put(c[0],.35);e=put(c[1],e+.1);const t0=e+.2;let w=.2+c[3].d+.12;const wp=w;if(c[4])w+=c[4].d+.35;const wf=w;w+=c[5].d;plan(t0,w+.9);{const g0=put(c[2],T0+1.75);if(c[6]){const e0=Math.max(T0+4.55,g0+.12);if(e0+c[6].d<TW+.05)put(c[6],e0)}}put(c[3],TW+.2);if(c[4])put(c[4],TW+wp);put(c[5],TW+wf)};
   const speak=o=>{for(const s of SEG){const b=ac.createBufferSource();b.buffer=s.a;b.connect(vox);b.start(o+s.at);mus.gain.setTargetAtTime(.3,o+s.at-.08,.05);mus.gain.setTargetAtTime(1,o+s.at+s.d,.12)}};
   const note=(f,at,d,v=.15,type='triangle',f2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+d);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.008);g.gain.exponentialRampToValueAtTime(.0008,at+d);o.connect(g).connect(mus);o.start(at);o.stop(at+d+.02)};
@@ -301,9 +301,9 @@ async function boot(){
   const tac=(v,at)=>note(v>8?1500:1900,at,.035,v>8?.1:.2,'square',700);tick=v=>{if(ac)tac(v,ac.currentTime)};
 
   // ---------- Interfaz ----------
-  let copiado=false,stock={},dl=null,file=null,msg='';try{stock=JSON.parse(localStorage.getItem('ruleta-stock')||'{}')}catch{}
+  let copiado=false,stock={},dl=null,file=null,msg='';try{stock=JSON.parse(localStorage.getItem('ruleta-stock')||'{}');for(const[a,b]of[['caramanola','termo2'],['neceser','cartuchera']])if(stock[a]===false&&stock[b]==null)stock[b]=false}catch{}
   const opt=k=>Object.keys(ITEMS).filter(i=>ITEMS[i].k===k&&stock[i]!==false);
-  $('stock').innerHTML=Object.entries(ITEMS).filter(([,v])=>v.k==='inst'||v.k==='esp').map(([i,v])=>`<label for="s-${i}"><input type="checkbox" id="s-${i}" ${stock[i]===false?'':'checked'}>${v.n}</label>`).join('');
+  $('stock').innerHTML=Object.entries(ITEMS).filter(([,v])=>v.k==='inst'||v.k==='esp').map(([i,v])=>`<label for="s-${i}"><input type="checkbox" id="s-${i}" ${stock[i]===false?'':'checked'}>${v.lista||v.n}</label>`).join('');
   $('stock').addEventListener('change',e=>{const i=e.target.id.slice(2);stock[i]=e.target.checked;if(!opt(ITEMS[i].k).length){stock[i]=true;e.target.checked=true}try{localStorage.setItem('ruleta-stock',JSON.stringify(stock))}catch{}});
   const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/2**32;
   // primero sale la categoría según el nivel; luego una de sus casillas (las grandes salen más) y el punto donde para, lejos de los bordes
