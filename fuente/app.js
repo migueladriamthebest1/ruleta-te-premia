@@ -17,15 +17,18 @@ const ITEMS={
   mug:{n:'Mug',m:'un mug',k:'esp'},
   neceser:{n:'Neceser',m:'un neceser',k:'esp'},
   paraguas:{n:'Paraguas',m:'un paraguas',k:'esp'},
+  gorra:{n:'Gorra Electrolit',m:'una gorra de Electrolit',k:'esp'},
+  subrayador:{n:'Subrayador Sunday’s',m:'un subrayador de Sunday’s',k:'esp'},
+  limpiagafas:{n:'Limpiagafas Siegfried',m:'un limpiagafas de Siegfried',k:'esp'},
   domicilio:{n:'Domicilio gratis',m:'el domicilio gratis',k:'dom'},
   mayor:{n:'Premio mayor',m:'el premio mayor',k:'may'}};
 const KIND={inst:'Premio instantáneo',esp:'Premio especial',dom:'¡Te sale gratis!',may:'¡El más grande!'};
 // Casillas en grados, en sentido del reloj desde arriba. Son fijas: siempre se ven iguales.
 const SL=[[3,23,'dom'],[23,41,'may'],[41,57,'dom'],[57,94,'inst'],[94,137,'esp'],[137,183,'inst'],[183,227,'esp'],[227,274,'inst'],[274,317,'esp'],[317,363,'inst']];
 // Probabilidades (en %) según el valor del pedido. El primer nivel marca el pedido mínimo para girar. Cada nivel debe sumar 100.
-// Instantáneo y especial son siempre los de la ruleta física (tamaño de las casillas). Desde $80.000 todo es como en persona; por debajo, el premio mayor baja y esa diferencia pasa a domicilio gratis.
+// Especial y domicilio son siempre los de la ruleta física (tamaño de las casillas). Desde $80.000 todo es como en persona; por debajo, el premio mayor baja y esa diferencia pasa a premio instantáneo.
 const NIVELES=[
-  {desde:40000,p:{inst:48.9,dom:14.5,esp:36.1,may:.5}},
+  {desde:40000,p:{inst:53.4,dom:10,  esp:36.1,may:.5}},
   {desde:80000,p:{inst:48.9,dom:10,  esp:36.1,may:5}}];
 let nivel=0;
 const slice=a=>{a=((a%360)+360)%360;return SL.findIndex(s=>(a>=s[0]&&a<s[1])||(a+360>=s[0]&&a+360<s[1]))};
@@ -46,8 +49,8 @@ async function boot(){
   // si una letra tarda, se sigue sin ella
   await Promise.race([Promise.all(['60px Anton','900 60px Mont','italic 900 60px Mont'].map(f=>document.fonts.load(f,'Áñ').catch(()=>{}))),new Promise(r=>setTimeout(r,6000))]);
   const white=cv(img.width,img.height,g=>{g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,9999,9999)});
-  const foto=f=>new Promise((ok,no)=>new T.TextureLoader().load('tex/'+f,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=T.RepeatWrapping;ok(t)},0,()=>no(Error('textura '+f)))),[alc1,alc2]=await Promise.all(['alcancia.jpg','alcancia2.jpg'].map(foto));
-  const tex={alc1,alc2,color:tx(cv(img.width,img.height,g=>g.drawImage(img,0,0))),white:tx(white),mark:tx(cv(550,390,g=>g.drawImage(img,0,0,550,390,0,0,550,390)))};
+  const foto=f=>new Promise((ok,no)=>new T.TextureLoader().load('tex/'+f,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=T.RepeatWrapping;ok(t)},0,()=>no(Error('textura '+f)))),[alc1,alc2,...marcas]=await Promise.all(['alcancia.jpg','alcancia2.jpg','electrolit.webp','sundays.webp','siegfried.webp'].map(foto));marcas.forEach(t=>{t.wrapS=T.ClampToEdgeWrapping;t.ratio=t.image.width/t.image.height});
+  const tex={alc1,alc2,gorra:marcas[0],subrayador:marcas[1],limpiagafas:marcas[2],color:tx(cv(img.width,img.height,g=>g.drawImage(img,0,0))),white:tx(white),mark:tx(cv(550,390,g=>g.drawImage(img,0,0,550,390,0,0,550,390)))};
   const CUAL=(self.MUNECA||(()=>{try{return new URLSearchParams(location.search).get('m')}catch{}})()||'mini'),PJ=PERSONAJES[CUAL]||PERSONAJES.mini;
   const DT=await cargaTienda();const hi=!LOW,W=hi?1080:720,H=W*16/9;
   const R=new T.WebGLRenderer({antialias:false,powerPreference:LOW?'default':'high-performance'});R.setPixelRatio(1);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=LOW?T.PCFShadowMap:T.PCFSoftShadowMap;R.autoClear=false;
@@ -207,7 +210,7 @@ async function boot(){
   // ---------- Labios ----------
   // Cada letra tiene su forma de boca: [abre, estira, redondea]. Se reparten sobre la parte sonora de la voz.
   const BOCA={a:[.92,.25,0],e:[.55,.55,0],i:[.28,.85,0],o:[.60,0,.85],u:[.28,0,1],m:[0,.1,0],b:[0,.1,0],p:[0,.1,0],f:[.10,.3,0],v:[.04,.2,0],s:[.16,.5,0],z:[.16,.5,0],c:[.22,.3,0],t:[.20,.35,0],d:[.24,.3,0],n:[.22,.3,0],'ñ':[.22,.5,0],l:[.32,.3,0],r:[.28,.25,0],j:[.36,.2,0],g:[.32,.15,.1],k:[.30,.2,0],q:[.3,.2,0],x:[.24,.4,0],y:[.22,.6,0],w:[.24,0,.9]};
-  const TX={_hola:'hola',_gracias:'gracias por tu pedido, vamos a girar la ruleta',_gira:'gira, gira, gira, que sera',_felic:'felicitaciones',_fin:'gracias por preferir droguerias los andes','_p-muestras':'te ganaste unas muestras','_p-lapicero':'te ganaste un lapicero','_p-obsequio':'te ganaste un obsequio sorpresa','_p-termo':'te ganaste un termo','_p-caramanola':'te ganaste una caramañola','_p-alcancia':'te ganaste una alcancia','_p-alcancia2':'te ganaste una alcancia grande','_p-mug':'te ganaste un mug','_p-neceser':'te ganaste un neceser','_p-paraguas':'te ganaste un paraguas','_p-domicilio':'tu domicilio te sale gratis','_p-mayor':'el premio mayor es tuyo'};
+  const TX={_hola:'hola',_gracias:'gracias por tu pedido, vamos a girar la ruleta',_gira:'gira, gira, gira, que sera',_felic:'felicitaciones',_fin:'gracias por preferir droguerias los andes','_p-muestras':'te ganaste unas muestras','_p-lapicero':'te ganaste un lapicero','_p-obsequio':'te ganaste un obsequio sorpresa','_p-termo':'te ganaste un termo','_p-gorra':'te ganaste una gorra de electrolit','_p-subrayador':'te ganaste un subrayador de sandeis','_p-limpiagafas':'te ganaste un limpiagafas de sigfrid','_p-caramanola':'te ganaste una caramañola','_p-alcancia':'te ganaste una alcancia','_p-alcancia2':'te ganaste una alcancia grande','_p-mug':'te ganaste un mug','_p-neceser':'te ganaste un neceser','_p-paraguas':'te ganaste un paraguas','_p-domicilio':'tu domicilio te sale gratis','_p-mayor':'el premio mayor es tuyo'};
   const EQ={a:'a',e:'e',i:'i',o:'o',u:'u',m:'m',b:'m',p:'m',v:'m',f:'f',s:'s',z:'s',c:'s',j:'k',g:'k',k:'k',q:'k',y:'c',w:'u'};
   function labios(k,env){const L=[],s=(TX[k]||(k.endsWith('2')?'felicitaciones ':'hola ')+k.slice(0,-1)).replace(/g([ei])/g,'j$1').replace(/([qg])u(?=[ei])/g,'$1').replace(/ch|ll/g,'y').replace(/rr/g,'r').replace(/h/g,'');
     // las comas son pausas: cada trozo del texto cae en su trozo sonoro si el audio las tiene
