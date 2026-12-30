@@ -22,10 +22,10 @@ export function drogueria(S,R,D){
   const G=new T.Group;S.add(G);const add=(g,m,x,y,z,ry=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;G.add(o);return o},LM=D.h.LM;
   const vs='attribute vec4 luz;varying vec2 u;varying vec3 l,n,p;void main(){u=uv;l=luz.rgb;n=mat3(modelMatrix)*normal;vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}';
   const mat=(map,k,brillo,extra='')=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:`varying vec2 u;varying vec3 l,n,p;${map?'uniform sampler2D t;':''}
-    void main(){vec3 L=l*l*${LM.toFixed(1)},c=${map?'texture2D(t,u).rgb*':''}L*${k.toFixed(2)};vec3 N=normalize(n),v=normalize(cameraPosition-p);float nv=abs(dot(N,v)),F=${brillo.toFixed(3)}*(.05+.95*pow(1.-nv,4.));vec3 r=reflect(-v,N);
+    void main(){vec3 L=l*l*${LM.toFixed(1)},c=${map?'texture2D(t,u,-.6).rgb*':''}L*${k.toFixed(2)};vec3 N=normalize(n),v=normalize(cameraPosition-p);float nv=abs(dot(N,v)),F=${brillo.toFixed(3)}*(.05+.95*pow(1.-nv,4.));vec3 r=reflect(-v,N);
     float e=mix(.25,.75,smoothstep(-.3,.5,r.y));if(r.y>.15){vec2 q=p.xz+r.xz*(5.-p.y)/r.y;vec2 w=abs(fract(q/vec2(3.,2.8)+vec2(.5,.43))-.5)*vec2(3.,2.8);e+=2.6*smoothstep(.75,.45,max(w.x,w.y));}
     c+=F*e*dot(L,vec3(.45));${extra}gl_FragColor=vec4(c,1.);}`,uniforms:map?{t:{value:map}}:{},side:map?T.FrontSide:T.DoubleSide});
-  const K=1.32,ms={prod:mat(D.atlas,1.42,.45),mueble:mat(null,K,.22),deco:mat(D.deco,1.0,.2,'{float m=max(max(L.r,L.g),L.b);c*=min(1.,1.2/max(m,.01));}'),luz:mat(null,1.25,0)},pon=(P)=>{for(const k in ms){const o=new T.Mesh(D.G[k],ms[k]);o.frustumCulled=false;P.add(o)}};pon(G);
+  const K=1.32,ms={prod:mat(D.atlas,1.42,.3,'{float m=max(max(L.r,L.g),L.b);c*=min(1.,.8/max(m,.01));}'),mueble:mat(null,K,.22),deco:mat(D.deco,1.0,.2,'{float m=max(max(L.r,L.g),L.b);c*=min(1.,1.2/max(m,.01));}'),luz:mat(null,1.25,0)},pon=(P)=>{for(const k in ms){const o=new T.Mesh(D.G[k],ms[k]);o.frustumCulled=false;P.add(o)}};pon(G);
   // reflejo del piso brillante: la misma tienda al revés por debajo de una baldosa casi opaca
   const esp=new T.Group;esp.scale.y=-1;esp.position.y=2*PISO;pon(esp);G.add(esp);
   const pt=new T.CanvasTexture(lienzo(512,512,g=>{for(let i=0;i<2;i++)for(let j=0;j<2;j++){const v=226+az()*12;g.fillStyle=`rgb(${v-3},${v},${v+4})`;g.fillRect(i*256,j*256,256,256)}for(let i=0;i<900;i++){g.fillStyle=`rgba(${az()<.5?'255,255,255':'130,150,175'},.10)`;g.fillRect(az()*512,az()*512,2+az()*5,1+az()*3)}g.strokeStyle='rgba(120,135,160,.55)';g.lineWidth=2.5;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*256,0);g.lineTo(i*256,512);g.moveTo(0,i*256);g.lineTo(512,i*256);g.stroke()}}));pt.wrapS=pt.wrapT=T.RepeatWrapping;pt.colorSpace=T.SRGBColorSpace;pt.anisotropy=8;
@@ -142,5 +142,6 @@ export function lente(R,S,cam){
   let W=0;const pasa=(m,o)=>{q.material=m;R.setRenderTarget(o);R.render(E,O)};
   const des=(a,b,w,h)=>{fg.uniforms.t.value=a.texture;fg.uniforms.d.value.set(1/w,0);pasa(fg,b);fg.uniforms.t.value=b.texture;fg.uniforms.d.value.set(0,1/h);pasa(fg,a)};
   return c=>{R.getDrawingBufferSize(px);const w=px.x,h=px.y,h2=[w>>1,h>>1];if(W!==w){W=w;base.setSize(w,h);m1.setSize(...h2);m2.setSize(...h2);b1.setSize(w>>2,h>>2);b2.setSize(w>>2,h>>2);c1.setSize(w>>4,h>>4);c2.setSize(w>>4,h>>4);ff.uniforms.px.value.set(1.6/(w>>1),1.6/(h>>1));f2.uniforms.p.value={x:1/w*2*(w/1080),y:1/h*2*(w/1080)}}
-    L.value.set(cam.near,cam.far,c.foco,c.ap*1.25);const dof=w>600&&ajuste.dof;ff.uniforms.dof.value=dof?1:0;U.value=c.zoom;ff.uniforms.fl.value=c.golpe*.55;
+    L.value.set(cam.near,cam.far,c.foco,c.ap*1.25);const dof=false; // sin desenfoque: los productos Icom del fondo deben leerse
+    ff.uniforms.dof.value=dof?1:0;U.value=c.zoom;ff.uniforms.fl.value=c.golpe*.55;
     R.setRenderTarget(base);R.clear();R.render(S,cam);pasa(f1,m1);if(dof)pasa(f2,m2);fb.uniforms.t.value=m1.texture;pasa(fb,b1);des(b1,b2,w>>2,h>>2);fg.uniforms.t.value=b1.texture;fg.uniforms.d.value.set(1.5/(w>>4),0);pasa(fg,c2);fg.uniforms.t.value=c2.texture;fg.uniforms.d.value.set(0,1.5/(h>>4));pasa(fg,c1);des(c1,c2,w>>4,h>>4);pasa(ff,null)}}
