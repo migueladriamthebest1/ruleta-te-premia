@@ -26,7 +26,7 @@ shutil.copy('build.py',A+'/fuente/build.py');os.makedirs(A+'/fuente/persona');[s
 os.makedirs(A+'/fuente/muneca');[shutil.copy('op/'+f,A+'/fuente/muneca') for f in('arma.py','sdf.py')];os.makedirs(A+'/fuente/tienda');[shutil.copy('icom/'+f,A+'/fuente/tienda') for f in('corta.py','atlas.py','deco.py','tienda.py','hornea.py','empaca_t.py','prod.json')]
 v=sorted('voz/'+f for f in os.listdir('site/voz') if f.endswith('.mp3') and f!='base.mp3')
 open(A+'/sw.js','w').write('''// Permite instalar la app y usarla sin internet
-const C='ruleta-23',BASE=['./','video.js','mini.bin.gz','tienda.bin.gz',...['icomprod.webp','deco.webp','icom.webp','alcancia.jpg','alcancia2.jpg'].map(x=>'tex/'+x),'manifest.webmanifest','icono-192.png'];
+const C='ruleta-24',BASE=['./','video.js','mini.bin.gz','tienda.bin.gz',...['icomprod.webp','deco.webp','icom.webp','alcancia.jpg','alcancia2.jpg'].map(x=>'tex/'+x),'manifest.webmanifest','icono-192.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(BASE)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ruleta-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()).then(()=>caches.open(C)).then(async c=>{const r=await fetch('voz/indice.json',{cache:'no-cache'});await c.put('voz/indice.json',r.clone());const i=await r.json(),v=i._v||'';for(const p of new Set(Object.values(i).filter(Array.isArray).map(x=>x[0])))await c.add(`voz/${p}.mp3?v=${v}`).catch(()=>{})}).catch(()=>{})));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;

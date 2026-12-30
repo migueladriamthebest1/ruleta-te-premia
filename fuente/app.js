@@ -22,11 +22,11 @@ const ITEMS={
 const KIND={inst:'Premio instantáneo',esp:'Premio especial',dom:'¡Te sale gratis!',may:'¡El más grande!'};
 // Casillas en grados, en sentido del reloj desde arriba. Son fijas: siempre se ven iguales.
 const SL=[[3,23,'dom'],[23,41,'may'],[41,57,'dom'],[57,94,'inst'],[94,137,'esp'],[137,183,'inst'],[183,227,'esp'],[227,274,'inst'],[274,317,'esp'],[317,363,'inst']];
-// Probabilidades (en %) según el valor del pedido. El primer nivel marca el pedido mínimo para girar. Cada nivel debe sumar 100. Deciden en qué categoría cae; no cambian el dibujo.
+// Probabilidades (en %) según el valor del pedido. El primer nivel marca el pedido mínimo para girar. Cada nivel debe sumar 100.
+// Instantáneo y especial son siempre los de la ruleta física (tamaño de las casillas). Desde $80.000 todo es como en persona; por debajo, el premio mayor baja y esa diferencia pasa a domicilio gratis.
 const NIVELES=[
-  {desde:40000,  p:{inst:82,dom:10,esp:7.5,may:.5}},
-  {desde:60000, p:{inst:73,dom:12,esp:14, may:1}},
-  {desde:100000,p:{inst:62,dom:12,esp:24, may:2}}];
+  {desde:40000,p:{inst:48.9,dom:14.5,esp:36.1,may:.5}},
+  {desde:80000,p:{inst:48.9,dom:10,  esp:36.1,may:5}}];
 let nivel=0;
 const slice=a=>{a=((a%360)+360)%360;return SL.findIndex(s=>(a>=s[0]&&a<s[1])||(a+360>=s[0]&&a+360<s[1]))};
 
