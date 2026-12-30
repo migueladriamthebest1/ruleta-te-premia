@@ -20,13 +20,16 @@ def malla(k):
 O={k:malla(k) for k in('prod','mueble','deco','luz','piso')}
 for x,y,z,r,c in json.load(open('globos.json')):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=r,location=(x,-z,y));o=bpy.context.object
-    mt=bpy.data.materials.get('g%d'%c) or bpy.data.materials.new('g%d'%c);mt.use_nodes=True;mt.node_tree.nodes['Principled BSDF'].inputs[0].default_value=[(.02,.16,.75,1),(.45,.75,.03,1),(.9,.9,.93,1),(.9,.6,.05,1)][c];o.data.materials.append(mt)
+    mt=bpy.data.materials.get('g%d'%c) or bpy.data.materials.new('g%d'%c);mt.use_nodes=True;mt.node_tree.nodes['Principled BSDF'].inputs[0].default_value=[(.02,.16,.75,1),(.92,.93,.96,1),(.92,.93,.96,1),(.10,.42,.95,1)][c];o.data.materials.append(mt)
 # baño de luz blanca sobre las estanterías, como el riel de focos que llevan las farmacias (alumbra, no se dibuja)
 from mathutils import Vector
 def foco(p,m,e,a,l):
     L=bpy.data.lights.new('f','AREA');L.shape='RECTANGLE';L.size=a;L.size_y=l;L.energy=e;o=bpy.data.objects.new('f',L);S.collection.objects.link(o);o.location=(p[0],-p[2],p[1]);o.rotation_euler=(Vector((m[0],-m[2],m[1]))-o.location).to_track_quat('-Z','Y').to_euler()
 foco((0,4.3,-1.5),(0,1.7,-3.9),52,8.6,.5);foco((0,1.6,-.9),(0,1.4,-3.9),24,8.0,1.2)
 for s_ in(-1,1):foco((s_*2.4,4.3,-.7),(s_*4.5,1.7,-.7),40,6.5,.5)
+# luz indirecta: baña de blanco el cielo raso y la pared que rodea el letrero
+foco((0,3.75,-1.2),(0,5.4,-1.2),15,9,3.2);foco((0,3.75,2.6),(0,5.4,2.6),15,9,4.0)
+foco((0,4.55,-2.2),(0,4.35,-4.4),7,9,.6)
 b=S.render.bake;b.target='VERTEX_COLORS';b.use_pass_direct=True;b.use_pass_indirect=True;b.use_pass_color=False
 R={}
 for k in('mueble','prod','deco','piso'):

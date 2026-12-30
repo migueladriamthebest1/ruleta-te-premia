@@ -12,7 +12,7 @@ def pega(p,x,y,w,h,m=.86):
 L=Image.open('../site/logo.png').convert('RGBA');L=L.crop(L.getbbox());I=Image.open('../site/tex/icom.webp').convert('RGBA');I=I.crop(I.getbbox())
 # cabeceras de categoría 480x86
 for n,t in enumerate(['MEDICAMENTOS','VITAMINAS','HIGIENE ORAL','CUIDADO PERSONAL','BOTIQUÍN','BIENESTAR']):
-    x,y=(n%2)*500+2,(n//2)*92+2;grad(x,y,496,88,(24,100,236),(8,46,160));d.rectangle([x,y+80,x+495,y+87],fill=(164,220,24));z=58
+    x,y=(n%2)*500+2,(n//2)*92+2;grad(x,y,496,88,(24,100,236),(8,46,160));d.rectangle([x,y+80,x+495,y+87],fill=(255,255,255));z=58
     while fu(z,1).getlength(t)>440:z-=2
     d.text((x+248,y+40),t,font=fu(z,1),fill=(255,255,255),anchor='mm');reg('cab%d'%n,x,y,496,88)
 reg('logo',2,282,496,200);pega(L,2,282,496,200,.9);reg('icom',502,282,496,200);pega(I,502,282,496,200,.8)

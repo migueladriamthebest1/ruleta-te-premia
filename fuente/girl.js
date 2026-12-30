@@ -15,7 +15,7 @@ async function cargar(cual){
     if(e.m){g.morphAttributes.position=e.m.map(m=>{const D=new Float32Array(e.n*3);if(m>=0){const q=new Int16Array(b,o+m,e.n*3);for(let i=0;i<D.length;i++)D[i]=q[i]/32767*e.ms}return new T.BufferAttribute(D,3)});g.morphTargetsRelative=true;if(e.mn)g.morphAttributes.normal=e.mn.map(m=>{const D=new Float32Array(e.n*3);if(m>=0){const q=new Int8Array(b,o+m,e.n*3);for(let i=0;i<D.length;i++)D[i]=q[i]/127*2}return new T.BufferAttribute(D,3)})}
     G[k]=g}
   return[G,h._]}
-const tex=(f,al)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.premultiplyAlpha=false;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+(al?'.webp':'.jpg')+'?v=15'});
+const tex=(f,al)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.premultiplyAlpha=false;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+(al?'.webp':'.jpg')+'?v=16'});
 // Personajes: 'chica' (persona real), 'peli' (tipo película) y 'mini' (muñequita). f: tamaño · alto: cuánto sube · x: dónde se para · gA: por dónde agarra la ruleta · leja, dy, dx: ajuste de cámara en primeros planos
 export const PERSONAJES={chica:{f:1,alto:0,x:-1.2,gA:158,leja:1,dy:0},peli:{f:.90,alto:-.163,x:-1.17,gA:176,leja:1.30,dy:-.13,muneca:1},mini:{f:.86,alto:-.25,x:-1.10,gA:187,leja:1.62,dy:-.20,banco:.45,muneca:1}};
 export async function makeGirl(logo,cual='chica'){const doll=cual!=='chica';
