@@ -2,11 +2,13 @@
 import {Output,Mp4OutputFormat,BufferTarget,CanvasSource,AudioBufferSource,canEncodeVideo} from 'mediabunny';
 import {registerAacEncoder} from '@mediabunny/aac-encoder';
 registerAacEncoder();
-const cfg=(w,fino)=>({bitrate:fino?8e6:w>800?1e7:7.5e6,latencyMode:fino?'quality':'realtime',keyFrameInterval:2});
+// Liviano a propósito: en la prueba por WhatsApp, el de 2,5 Mbps (unos 7 MB) llegó mejor que los de 5 y 8, porque a los pesados los vuelve a comprimir.
+let perfil={fullCodecString:'avc1.4d401f'}; // perfil Main, el de la prueba; si el celular no lo tiene, usa el suyo
+const cfg=fino=>({bitrate:2.5e6,bitrateMode:'variable',latencyMode:fino?'quality':'realtime',keyFrameInterval:2,...perfil});
 self.VID={
-  sirve:(width,height)=>canEncodeVideo('avc',{width,height,...cfg(width)}).catch(()=>false),
+  async sirve(width,height){const p=()=>Promise.all([false,true].map(f=>canEncodeVideo('avc',{width,height,...cfg(f)}))).then(a=>a.every(Boolean)).catch(()=>false);if(await p())return true;perfil={};return p()},
   async abrir(canvas,fino){
-    const o=new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}),target:new BufferTarget}),v=new CanvasSource(canvas,{codec:'avc',...cfg(canvas.width,fino)}),a=new AudioBufferSource({codec:'aac',bitrate:160000});
+    const o=new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}),target:new BufferTarget}),v=new CanvasSource(canvas,{codec:'avc',...cfg(fino)}),a=new AudioBufferSource({codec:'aac',bitrate:128000});
     o.addVideoTrack(v,{frameRate:30});o.addAudioTrack(a);await o.start();let cola=0,mal=null,sonido=null,n=0;
     return{
       cuadro(i){if(mal||cola>5)return;cola++;n++;v.add(n===1?0:i/30,1/30).then(()=>cola--,e=>{mal=e})}, // si el celular va atrasado, salta cuadros y no se frena
