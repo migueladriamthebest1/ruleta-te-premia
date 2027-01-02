@@ -47,7 +47,7 @@ export function chispas(S,punta){
 
 // Planos de cámara. Cada uno: desde, hasta, mira desde/hasta, lente, foco, desenfoque
 // Cuántas versiones hay de cada cosa. app.js elige una de cada una por giro, sin repetir la anterior
-export const VARIA={saludo:18,espera:18,festejo:18,cierre:4,reaccion:7,gozo:7,aparece:4,confeti:3,luces:3,entra:9,saluda:10,agarra:9,giro:8,emocion:10,suspenso:9,final:5,golpe:6,fiesta:8,regalo:8,heroe:9,invita:8,nervio:8,adios:6,gracias:12,gira:10,emo:8,felic:8,premio:2,fin:10};
+export const VARIA={saludo:24,espera:24,festejo:24,cierre:7,reaccion:7,gozo:7,aparece:4,confeti:3,luces:3,entra:9,saluda:13,agarra:9,giro:8,emocion:13,suspenso:9,final:5,golpe:6,fiesta:11,regalo:8,heroe:9,invita:11,nervio:11,adios:6,gracias:22,gira:10,emo:8,felic:18,premio:3,fin:20};
 export function camaras(cam,aj={leja:1,dy:0}){
   const p=V(),m=V(),f=V(),A=(a,b,c,d,v,foco,ap,giro=0)=>({a:V(...a),b:V(...b),c:V(...c),d:V(...d),v,foco:V(...foco),ap,giro});
   const cara=[-1.2,2.66,.62],flecha=[1.57,2.45,.15],premio=[.7,1.5,1.6],eje=[.42,2.45,.15];
@@ -71,7 +71,7 @@ export function camaras(cam,aj={leja:1,dy:0}){
       A([-1.2,2.55,3.3],[-1.2,2.60,4.4],[-1.18,2.44,.5],[-1.12,2.36,.5],25,cara,1.1),A([-3.0,2.9,3.6],[-2.2,2.75,3.9],[-1.15,2.40,.5],[-1.12,2.42,.5],26,cara,1.0,.04),A([.7,2.1,4.6],[-.1,2.35,4.4],[-1.05,2.34,.4],[-1.08,2.40,.4],27,cara,1.0,-.04),A([-1.0,3.5,4.2],[-1.1,2.9,4.1],[-1.12,2.36,.5],[-1.14,2.40,.5],27,cara,1.0)],
     agarra:[A([.9,1.75,4.6],[.45,1.95,4.0],[-.72,2.42,.2],[-.74,2.42,.2],36,[-1.0,2.5,.4],.85,-.04),A([-.6,2.2,6.2],[-.5,2.35,5.4],[-.45,2.35,.1],[-.42,2.38,.1],35,[-1.0,2.5,.4],.8),A([-2.7,2.0,4.1],[-2.35,2.2,3.8],[-.75,2.45,.2],[-.68,2.45,.2],38,[-1.0,2.5,.4],.85,.04),
       A([.7,4.1,3.9],[.2,3.8,4.0],[-.62,2.45,.2],[-.66,2.45,.2],38,[-1.0,2.5,.4],.8,.04),
-      A([-.9,2.9,3.6],[-.8,2.75,3.3],[-.92,2.62,.3],[-.90,2.60,.3],32,[-1.0,2.6,.5],.9),
+      A([-.5,1.9,5.7],[-.4,1.95,5.1],[-.72,2.12,.3],[-.66,2.12,.3],34,[-1.0,2.5,.5],.9),
       A([.3,.85,6.4],[.2,1.05,5.9],[-.28,2.25,.1],[-.30,2.25,.1],40,[-1.0,2.5,.4],.75),
       A([1.6,2.5,4.4],[1.0,2.5,4.0],[-.55,2.42,.2],[-.62,2.44,.2],35,[-1.0,2.5,.4],.85),A([-1.6,3.7,4.6],[-1.3,3.3,4.3],[-.68,2.42,.2],[-.70,2.44,.2],36,[-1.0,2.5,.4],.8,-.04),A([-.1,1.4,5.0],[-.2,1.7,4.7],[-.55,2.36,.2],[-.58,2.40,.2],36,[-1.0,2.5,.4],.8)],
     giro:[A([2.4,3.2,1.55],[2.1,2.3,1.4],[.65,2.5,0],[.72,2.42,0],46,flecha,1.2,.12),A([.45,2.7,4.4],[.45,2.6,3.0],[.42,2.5,0],[.42,2.46,0],36,eje,.7,.5),A([-.5,1.0,3.0],[.1,1.15,2.8],[.45,2.45,0],[.45,2.5,0],52,eje,.7,.12),
@@ -109,10 +109,14 @@ export function camaras(cam,aj={leja:1,dy:0}){
   Object.assign(L,N);
   // personajes más pequeños o cabezones: la cámara se acomoda en los planos donde ella es la protagonista
   if(aj.leja!==1)for(const k of['saluda','invita','emocion','nervio','fiesta','adios'])for(const s of L[k])for(const[p,m]of[['a','c'],['b','d']]){const d=V().copy(s[p]).sub(s[m]),lej=Math.min(aj.leja,Math.max(1,(aj.max||8.6)/Math.max(d.length()*s.v/24,1)));d.multiplyScalar(lej);s[m].y+=aj.dy;s[p].copy(s[m]).add(d);s[p].y=Math.max(s[p].y,.3)}
+  // cuerpo entero: para ver el baile, los saltos y los accesorios (siempre son las 3 últimas de cada lista)
+  for(const k of['saluda','invita','emocion','nervio','fiesta'])L[k].push(A([-.85,1.95,7.1],[-.92,1.95,6.5],[-.92,1.76,.5],[-.95,1.74,.5],31,cara,.5),A([-2.7,1.0,6.3],[-2.1,1.2,6.1],[-.95,1.76,.5],[-.95,1.76,.5],32.5,cara,.5,.03),A([1.3,1.9,6.5],[.7,1.95,6.3],[-.82,1.76,.5],[-.88,1.76,.5],32.5,cara,.5,-.03));
   const nada={};
   return(now,t,T0,TW,END,on,va=nada)=>{
+    // el final no se queda en una sola toma: abre, se acerca a ella y vuelve a abrir
+    const cola=i=>{const d=END-i;return d<4.2?[['heroe',i,END+1,va.heroe]]:[['heroe',i,i+d*.36,va.heroe],['adios',i+d*.36,i+d*.68,va.adios],['heroe',i+d*.68,END+1,((va.heroe||0)+4)%9]]};
     let k='idle',a=0,b=1,n=0;if(on){const g=va.giro||0,q=[['entra',0,1.45,va.entra],...(T0>5.6?[['saluda',1.45,1.45+(T0-2.4)*.5,va.saluda],['invita',1.45+(T0-2.4)*.5,T0-.95,va.invita]]:[['saluda',1.45,T0-.95,va.saluda]]),['agarra',T0-.95,T0+.6,va.agarra],['giro',T0+.6,T0+1.8,g],['emocion',T0+1.8,T0+4.4,va.emocion],...(va.nervio!=null?[['nervio',T0+4.4,T0+5.75,va.nervio],['suspenso',T0+5.75,TW,va.suspenso]]:[['suspenso',T0+4.4,TW,va.suspenso]]),
-      ...(va.final===3?[['golpe',TW,TW+.5,va.golpe],['regalo',TW+.5,TW+2.0,va.regalo],['heroe',TW+2.0,(TW+END-.3)/2,va.heroe],['adios',(TW+END-.3)/2,END-2.3,(va.adios+3)%6],['adios',END-2.3,END+1,va.adios]]:va.final===4?[['fiesta',TW,TW+1.2,va.fiesta],['regalo',TW+1.2,TW+2.6,va.regalo],['adios',TW+2.6,(TW+END+.4)/2,va.adios],['adios',(TW+END+.4)/2,END-2.2,(va.adios+3)%6],['heroe',END-2.2,END+1,va.heroe]]:va.final===1?[['fiesta',TW,TW+1.25,va.fiesta],['regalo',TW+1.25,TW+2.7,va.regalo],['heroe',TW+2.7,END+1,va.heroe]]:va.final===2?[['golpe',TW,TW+.45,va.golpe],['heroe',TW+.45,END+1,va.heroe]]:[['golpe',TW,TW+.5,va.golpe],['regalo',TW+.5,TW+2.05,va.regalo],['heroe',TW+2.05,END+1,va.heroe]])];for(const x of q)if(t>=x[1])[k,a,b,n=0]=x}
+      ...(va.final===3?[['golpe',TW,TW+.5,va.golpe],['regalo',TW+.5,TW+2.0,va.regalo],['heroe',TW+2.0,(TW+END-.3)/2,va.heroe],['adios',(TW+END-.3)/2,END-2.3,(va.adios+3)%6],['adios',END-2.3,END+1,va.adios]]:va.final===4?[['fiesta',TW,TW+1.2,va.fiesta],['regalo',TW+1.2,TW+2.6,va.regalo],['adios',TW+2.6,(TW+END+.4)/2,va.adios],['adios',(TW+END+.4)/2,END-2.2,(va.adios+3)%6],['heroe',END-2.2,END+1,va.heroe]]:va.final===1?[['fiesta',TW,TW+1.25,va.fiesta],['regalo',TW+1.25,TW+2.7,va.regalo],...cola(TW+2.7)]:va.final===2?[['golpe',TW,TW+.45,va.golpe],...cola(TW+.45)]:[['golpe',TW,TW+.5,va.golpe],['regalo',TW+.5,TW+2.05,va.regalo],...cola(TW+2.05)])];for(const x of q)if(t>=x[1])[k,a,b,n=0]=x}
     const s=L[k][n||0]||L[k][0],u=on?cl((t-a)/(b-a),0,1):0,e=k==='golpe'||k==='heroe'||k==='adios'||k==='regalo'||k==='fiesta'?1-(1-u)**3:k==='suspenso'?u*u*(3-2*u):u,tr=t-T0,tw=t-TW;
     p.lerpVectors(s.a,s.b,e);m.lerpVectors(s.c,s.d,e);
     const mano=on?.012:.02,gol=on?(tr>0?.11*Math.exp(-tr*5):0)+(tw>0?.2*Math.exp(-tw*7):0)+(k==='giro'?.022:0):0; // cámara en mano y temblor en los golpes

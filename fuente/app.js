@@ -1,6 +1,7 @@
 import * as T from './lib/three.module.min.js';
 import {C,LOW,mat,mesh,box,makePrizes,gift} from './prizes.js';
 import {makeGirl,PERSONAJES} from './girl.js';
+import {accesorios} from './props.js';
 import {drogueria,cargaTienda,chispas,camaras,lente,ajuste,VARIA} from './cine.js';
 const $=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z),cl=T.MathUtils.clamp,mix=T.MathUtils.lerp,sm=(t,a,b)=>T.MathUtils.smoothstep(t,a,b),TAU=Math.PI*2;
 const back=u=>{u=cl(u,0,1);const c=1.9;return 1+(c+1)*(u-1)**3+c*(u-1)**2};
@@ -101,6 +102,7 @@ async function boot(){
   // ---------- Chica, regalo y premios ----------
   const G=await makeGirl(tex,PERSONAJES[CUAL]?CUAL:'mini');G.g.position.set(PJ.x,.01,.58);G.g.scale.setScalar(1.13*PJ.f);S.add(G.g);
   if(PJ.banco){const b=new T.Group;b.position.set(PJ.x,0,.62);S.add(b);const h=PJ.banco;mesh(new T.CylinderGeometry(.46,.50,h-.06,72),mat(0xffffff,{roughness:.28,clearcoat:.5}),0,(h-.06)/2,0,b);mesh(new T.CylinderGeometry(.50,.50,.06,72),mat(C.azul,{roughness:.3,clearcoat:.8}),0,h-.03,0,b);mesh(new T.CylinderGeometry(.475,.482,.10,72),mat(C.sol,{roughness:.3}),0,h*.45,0,b)}
+  const AC=accesorios(G,S);
   const BX=V(.95,0,1.32),bx=new T.Group,lid=new T.Group;bx.position.copy(BX);S.add(bx);mesh(new T.CylinderGeometry(.5,.54,.16,64),mat(0xffffff,{roughness:.2}),0,.09,0,bx);mesh(new T.CylinderGeometry(.505,.505,.04,64),mat(C.sol),0,.15,0,bx);const gb=new T.Group;gb.position.y=.5;bx.add(gb);gift(gb,.72,lid);gb.add(lid);
   const PZ=makePrizes(tex),hold=new T.Group;S.add(hold);for(const k in PZ)hold.add(PZ[k]);
   const ray=new T.Mesh(new T.PlaneGeometry(3,3),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.3,map:tx(cv(512,512,g=>{g.translate(256,256);for(let i=0;i<14;i++){g.rotate(TAU/14);const l=g.createLinearGradient(0,0,0,-250);l.addColorStop(0,'rgba(255,214,40,1)');l.addColorStop(.5,'rgba(255,220,70,.75)');l.addColorStop(1,'rgba(255,230,120,0)');g.fillStyle=l;g.beginPath();g.moveTo(0,0);g.lineTo(-34,-250);g.lineTo(34,-250);g.fill()}const c=g.createRadialGradient(0,0,0,0,0,150);c.addColorStop(0,'rgba(255,255,255,1)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;g.fillRect(-256,-256,512,512)}))}));ray.visible=false;S.add(ray);
@@ -126,7 +128,12 @@ async function boot(){
   const pose=(a,b,k)=>a.clone().lerp(b,cl(k,0,1)),hL=V(-.375,.135,.10),pL=V(-.35,-.1,-1),pR=V(.45,-1,-.30),mira=V(),pal=V(),pa2=V(),v1=V(),v2=V(),look=V();
   // ---------- Gestos ----------
   // Un gesto = [mano derecha xyz, mano izquierda xyz, palma derecha xyz, palma izquierda xyz, dedos d/i, apertura d/i, salto, ladeo, giro del torso, cabeza xyz]
-  const ges=(r,l,pr,pl,c=[.07,.30],a=[.55,.35],k=[0,0,0,0,0,0],m=[0,0])=>[...r,...l,...pr,...pl,...c,...a,...k,...m],mez=(A,B,k)=>{for(let i=0;i<24;i++)A[i]+=(B[i]-A[i])*k},S_=Math.sin,LADO=[-.375,.135,.10],FR=[-.1,.05,1],FL=[.1,.05,1],MU=[1,0,-.15];
+  const ges=(r,l,pr,pl,c=[.07,.30],a=[.55,.35],k=[0,0,0,0,0,0],m=[0,0])=>[...r,...l,...pr,...pl,...c,...a,...k,...m,0,0,1,0,0,0,0,0,0,0,0,0,0],mez=(A,B,k)=>{for(let i=0;i<37;i++)A[i]+=(B[i]-A[i])*k},S_=Math.sin,LADO=[-.375,.135,.10],FR=[-.1,.05,1],FL=[.1,.05,1],MU=[1,0,-.15];
+  // cuerpo entero: dx cadera a un lado · b baja (dobla rodillas) · e estira o aplasta · d, i: pies [x,y,z] (d es el de la derecha de la pantalla) · lad, gir: ladeo y giro de cadera · gy: giro de todo el cuerpo · pit: se inclina hacia delante
+  const con=(g,{dx=0,b=0,e=1,d=[0,0,0],i=[0,0,0],lad=0,gir=0,gy=0,pit=0})=>{g[24]=dx;g[25]=b;g[26]=e;for(let k=0;k<3;k++){g[27+k]=d[k];g[30+k]=i[k]}g[33]=lad;g[34]=gir;g[35]=gy;g[36]=pit;return g},PI=Math.PI,pa=x=>x*x*(3-2*x),
+    golpe_=b=>.5+.5*Math.cos(2*PI*b), // 1 justo en el golpe del ritmo
+    pasos=(b,P,n=1)=>{const q=b/n,i=Math.floor(q),L=P.length,f=pa(cl((q-i)/.38,0,1)),A=P[((i-1)%L+L)%L].slice();mez(A,P[(i%L+L)%L],f);return A}, // cambia de pose en cada golpe, rápido y con pausa
+    zap=b=>{const q=((b%2)+2)%2,u=Math.sin(PI*(q%1));return q<1?{d:[0,.075*u,.03*u],dx:-.022*u}:{i:[0,.075*u,.03*u],dx:.022*u}}; // pisa con un pie y luego con el otro
   const PRESENTA=ges([.62,.60,.34],LADO,[-.2,1,.35],MU,[.12,.30],[.55,.35]),TIRA=ges([.50,.30,.44],LADO,[.80,-.45,-.45],MU,[.80,.30],[.15,.35]),PECHO=n=>ges([.13,.60+.006*S_(n*2),.36],LADO,[0,0,-1],MU,[.10,.30],[.35,.35],[0,0,0,.05+.03*S_(n*2.2),0,.03]);
   const SALUDO=[n=>ges([.47+.05*S_(n*6.5),.93,.30],LADO,FR,MU), // una mano
     n=>ges([.47+.05*S_(n*7),.91,.30],[-.47+.05*S_(n*7),.91,.30],FR,FL,[.07,.07],[.55,.55],[.012*Math.abs(S_(n*7)),.02*S_(n*3.5),0,0,0,0]), // las dos manos
@@ -145,7 +152,14 @@ async function boot(){
     (n,t)=>{const k=sm(t,.2,.6)*(1-sm(t,1.1,1.6)),b=ges([.12,.60,.37],[-.30,.30,.30],[0,0,-1],[.5,-.2,-1],[.10,.30],[.35,.35],[-.02*k,0,0,.05+.24*k,0,0]);mez(b,ges([.47+.05*S_(n*6.5),.92,.30],LADO,FR,MU),sm(t,1.4,1.9));return b}, // venia y luego saluda
     n=>{const c=.5+.5*S_(n*7);return ges([.33,.70+.03*c,.58-.06*c],CAD,[-.2,.75,-.65],CP,[.10+.45*c,.45],[.3,.3],[0,-.02,.05,.04,0,.05])}, // ven, ven, con la mano
     (n,t)=>{const c=Math.exp(-((((t%1.3)-.55)/.13)**2)),b=ges([.27,.84,.46+.15*c],CAD,[-.05,.1,1],CP,[.05,.45],[.45,.3],[.03*c,0,-.06*c,.02,0,.04]);return b}, // ¡choca esos cinco!
-    n=>{const c=S_(n*6);return ges([.46,.90+.08*c,.30],[-.46,.90-.08*c,.30],FR,FL,[.07,.07],[.6,.6],[.015*Math.abs(c),.06*c,.06*c,0,0,-.06*c])}]; // saluda bailando, una mano y la otra
+    n=>{const c=S_(n*6);return ges([.46,.90+.08*c,.30],[-.46,.90-.08*c,.30],FR,FL,[.07,.07],[.6,.6],[.015*Math.abs(c),.06*c,.06*c,0,0,-.06*c])}, // saluda bailando, una mano y la otra
+    // --- con cuerpo entero y accesorios ---
+    (n,t,B)=>{const u=sm(t,2.5,2.95),c=.012*S_(n*3),k=golpe_(B),b=con(ges([.20,.60+c,.42],[-.20,.60+c,.42],[-1,.25,.1],[1,.25,.1],[.28,.28],[.4,.4],[0,.03*S_(PI*B),0,.05,0,.05*S_(PI*B)]),{b:.018*k,dx:.018*S_(PI*B)});mez(b,con(ges([.28,.66,.68],[-.28,.66,.68],[-.3,1,.3],[.3,1,.3],[.10,.10],[.45,.45],[0,0,0,-.05,0,0]),{b:.045,e:.985,pit:.14}),u);mez(b,con(ges([.52,.56+c,.40],[-.52,.56+c,.40],[-.25,1,.35],[.25,1,.35],[.12,.12],[.45,.45],[0,.03*S_(PI*B),0,0,0,0]),{b:.018*k}),sm(t,3.4,3.9));return b}, // abraza un corazón y se lo lanza al cliente
+    (n,t,B)=>{const a=n*5.2,k=golpe_(B),b=con(ges([.43+.09*Math.cos(a),.84+.09*S_(a),.40],CAD,[-.75,-.2,-.5],CP,[.82,.45],[.1,.3],[0,-.03,.05,0,.08,.03]),{b:.016*k,dx:-.015});const g=con(ges([.52,.90+.012*S_(n*9),.30],CAD,[-.25,-.1,-1],CP,[.82,.45],[.1,.3],[0,.05,.14,0,.20,-.03]),{b:.05,e:.985,dx:.03,i:[-.02,.03,0]});mez(b,con(ges([.40,1.02,.28],CAD,[-1,0,.1],CP,[.82,.45],[.1,.3],[0,-.06,-.14,-.03,-.05,0]),{b:.0,e:1.025,dx:-.03}),sm(t,1.9,2.25));mez(b,g,sm(t,2.38,2.56));return b}, // varita mágica: círculos y ¡zas! a la ruleta
+    (n,t,B)=>{const k=golpe_(B),s=S_(PI*B);return con(ges([.25,.84,.56],[-.50,.86+.10*s,.30],[-1,.1,-.3],FL,[.72,.07],[.2,.6],[0,.035*s,.05*s,-.03,.02,.03*s]),{b:.022*k,dx:.022*s,pit:-.05,...zap(B)})}, // anuncia con el megáfono
+    (n,t,B)=>{const u=sm(t,.75,1.25)*(1-sm(t,2.0,2.45)),b=ges([.44,.52,.34],[-.44,.52,.34],[-.2,.9,.4],[.2,.9,.4],[.12,.12],[.45,.45]);con(b,{b:.01,e:1+.02*sm(t,.4,.75)*(1-u)});mez(b,con(ges([.62,.34,.16],[-.62,.34,.16],[-.1,.5,.9],[.1,.5,.9],[.12,.12],[.5,.5],[0,0,0,.22,0,0]),{b:.085,e:.97,pit:.30,i:[.03,.02,-.07]}),u);mez(b,con(ges([.47+.05*S_(n*6.5),.93,.30],CAD,FR,CP,[.07,.45],[.55,.3],[0,.02*S_(PI*B),0,0,0,.05]),{b:.014*golpe_(B),dx:.014*S_(PI*B)}),sm(t,2.5,2.95));return b}, // venia de artista y saludo
+    (n,t,B)=>{const pr=sm(t,.55,.85)*(1-sm(t,.9,1.05)),gi=t<1.95?2*PI*pa(cl((t-.92)/.85,0,1)):0,en=sm(t,.85,1.0)*(1-sm(t,1.6,1.8)),b=con(ges([.40,.50,.38],[-.40,.50,.38],[-.3,.9,.3],[.3,.9,.3],[.15,.15],[.4,.4]),{});mez(b,con(ges([.46,.44,.10],[-.10,.52,.42],[-1,0,0],[1,0,0],[.3,.3],[.3,.3],[0,0,-.22,0,-.1,0]),{b:.07,e:.97}),pr);mez(b,con(ges([.13,.66,.40],[-.13,.62,.40],[0,0,-1],[0,0,-1],[.3,.3],[.3,.3]),{e:1.03,i:[.03,.07,.02]}),en);const f=sm(t,1.66,1.86);mez(b,con(ges([.52,1.04,.22],[-.52,.50,.34],[-.1,.3,1],[.2,1,.3],[.07,.10],[.65,.5],[0,-.04,.06,-.04,0,.05]),{b:.035*Math.exp(-Math.max(0,t-1.8)*3),e:1-.035*Math.exp(-Math.max(0,t-1.8)*6),d:[.05,0,.04],dx:-.02}),f);mez(b,con(ges([.47+.05*S_(n*6.5),.92,.30],CAD,FR,CP,[.07,.45],[.55,.3],[0,.03*S_(PI*B),0,0,0,.05*S_(PI*B)]),{b:.016*golpe_(B),dx:.018*S_(PI*B)}),sm(t,3.0,3.5));b[35]=gi;return b}, // pirueta y ¡tachán!
+    (n,t,B)=>{const c=Math.max(0,S_((t-.9)*13))*(t>.9&&t<1.87?1:0),b=con(ges([.24,.80,.50+.17*c],CAD,[-.9,.1,-.4],CP,[.85,.45],[.1,.3],[0,-.03,-.05,.10,0,.08]),{b:.03,pit:.20});mez(b,con(ges([.33,.94,.40],CAD,[-.9,.1,.3],CP,[.10,.45],[.3,.3],[0,-.10,-.10,.02,.05,-.14]),{b:.02,pit:.06,dx:.03}),sm(t,1.95,2.3)*(1-sm(t,2.9,3.2)));mez(b,con(ges([.47+.05*S_(n*7),.92,.30],[-.47-.05*S_(n*7),.92,.30],FR,FL,[.07,.07],[.55,.55],[0,.03*S_(PI*B),0,0,0,0]),{b:.02*golpe_(B),...zap(B)}),sm(t,3.0,3.4));return b}]; // ¡toc, toc! golpea la pantalla, escucha y saluda
   const CAD=[-.335,.24,.13],CP=[.75,-.15,-.6],CADr=[.335,.24,.13],CPr=[-.75,-.15,-.6];
   const ESPERA=[(n,e)=>{const c=.02*S_(n*9)*e;return ges([.105,.60+c,.36],[-.105,.585+c,.35],[-1,.25,.1],[1,.25,.1],[.17,.18],[.15,.35],[e*.03*Math.abs(S_(n*7)),0,0,0,0,0])}, // manos juntas
     (n,e)=>{const c=.012*S_(n*13)*e;return ges([.10,.70+c,.33],[-.10,.69+c,.33],[-1,.1,-.3],[1,.1,-.3],[.95,.95],[.05,.05],[e*.035*Math.abs(S_(n*8)),.02*S_(n*4),0,.04,0,0])}, // puños apretados de nervios
@@ -164,7 +178,14 @@ async function boot(){
     (n,e)=>{const c=S_(n*6.5),d=Math.cos(n*6.5);return ges([.30,.55+.09*d,.43+.09*c],[-.30,.55-.09*d,.43-.09*c],[-1,0,-.1],[1,0,-.1],[.75,.75],[.1,.1],[e*.03*Math.abs(c),.03*c,.06*d,0,0,-.03*c])}, // trencito con los brazos
     (n,e)=>{const c=Math.abs(S_(n*8)),q=S_(n*2);return ges([.075+.08*c+.14*q,.66+.05*Math.abs(q),.39],[-.075-.08*c+.14*q,.66+.05*Math.abs(q),.39],[-1,.12,.05],[1,.12,.05],[.06,.06],[.2,.2],[e*.02*c,.06*q,.09*q,0,.06*q,-.05*q])}, // palmas a un lado y al otro
     (n,e)=>{const c=Math.abs(S_(n*7.5));return ges([.58,.72+.03*c,.32],CAD,[-.2,-.6,.7],CP,[.6,.45],[.2,.3],[e*.045*c,-.02,.08,0,.10,0],[1,0])}, // señala la ruleta y brinca
-    (n,e)=>{const c=.5+.5*S_(n*5.5);return ges([.34,.48+.18*c,.44],[-.34,.48+.18*c,.44],[-.2,1,.2],[.2,1,.2],[.12,.12],[.45,.45],[e*.025*c,0,0,-.05*c,0,0])}]; // sube las manos: ¡vamos, vamos!
+    (n,e)=>{const c=.5+.5*S_(n*5.5);return ges([.34,.48+.18*c,.44],[-.34,.48+.18*c,.44],[-.2,1,.2],[.2,1,.2],[.12,.12],[.45,.45],[e*.025*c,0,0,-.05*c,0,0])}, // sube las manos: ¡vamos, vamos!
+    // --- con cuerpo entero, accesorios y al ritmo de la canción (B cuenta los golpes) ---
+    (n,e,B)=>{const c=Math.cos(2*PI*B),s=S_(PI*B);return con(ges([.34+.03*s,.70+.085*c,.40],[-.34+.03*s,.70-.085*c,.40],[-1,-.1,-.1],[1,-.1,-.1],[.9,.9],[.1,.1],[0,.05*s,.10*s,0,-.05*s,-.07*s]),{b:.026*golpe_(B),lad:-.10*s,...zap(B),dx:.045*s})}, // maracas
+    (n,e,B)=>{const k=golpe_(B),Q_=(r,l,pr,pl,z,o)=>con(ges(r,l,pr,pl,[.9,.9],[.1,.1],z),o);const b=pasos(B,[Q_([.44,1.10,.20],[-.44,1.10,.20],FR,FL,[0,0,0,-.05,0,0],{e:1.02}),Q_([.13,.60,.44],[-.13,.60,.44],[0,0,-1],[0,0,-1],[0,0,0,.05,0,0],{b:.06,e:.985}),Q_([.56,1.02,.20],CAD,FR,CP,[0,-.07,.05,0,.05,-.08],{dx:-.035,d:[.04,.05,.05]}),Q_(CADr,[-.56,1.02,.20],CPr,FL,[0,.07,-.05,0,-.05,.08],{dx:.035,i:[-.04,.05,.05]})]);b[0]+=.012*S_(n*31);b[3]-=.012*S_(n*29);b[25]+=.016*k;return b}, // porrista con pompones
+    (n,e,B)=>{const a=Math.pow(Math.abs(Math.cos(PI*B)),1.6),c=Math.pow(Math.abs(S_(PI*B)),1.6),s=S_(PI*B*.5);return con(ges([.20,.60+.13*(1-a),.50],[-.20,.60+.13*(1-c),.50],[-.25,-1,.0],[.25,-1,.0],[.85,.85],[.1,.1],[0,.03*s,.05*s,.06,0,-.06*s]),{b:.022*golpe_(B*2),...zap(B),dx:.02*s})}, // toca el tambor
+    (n,e,B)=>{const s=S_(PI*B*.5),k=golpe_(B);return con(ges([.10,.80+.006*s,.47],[-.50,.72+.16*Math.max(0,s),.34],[-1,.1,-.2],[.25,.75,.6],[.85,.14],[.1,.5],[0,.05*s,.09*s,-.03,-.03*s,-.07*s]),{b:.026*k,dx:.035*s,lad:-.06*s,...(s>0?{i:[0,.03*s,0]}:{d:[0,-.03*s,0]}),pit:-.02})}, // canta con el micrófono
+    (n,e,B)=>{const q=((B%4)+4)%4,l=q<2?1:-1,u=S_(PI*(q%2)/2),p=Math.pow(Math.abs(S_(PI*B/2+PI/4*0)),.6),ab=.06+.30*Math.abs(Math.cos(PI*B));return con(ges([ab+.06*l*u,.66+.10*(1-Math.abs(Math.cos(PI*B))),.42],[-ab+.06*l*u,.66+.10*(1-Math.abs(Math.cos(PI*B))),.42],[-1,.12,.05],[1,.12,.05],[.07,.07],[.3,.3],[0,-.04*l*u,.10*l*u,0,.05*l*u,-.06*l*u]),{dx:.055*l*u,b:.03*golpe_(B),lad:.07*l*u,...(l>0?{d:[.045*u,0,.01],i:[.03*u,.05*S_(PI*u),0]}:{i:[-.045*u,0,.01],d:[-.03*u,.05*S_(PI*u),0]})})}, // paso a un lado y al otro con palmas
+    (n,e,B)=>{const q=((B%4)+4)%4,f=pa(cl((q-2.6)/.4,0,1))*(1-pa(cl((q-3.5)/.5,0,1))),a=PI*B,b=con(ges([.44+.09*Math.cos(a),.88+.10*S_(a),.40],[-.48,.70+.05*S_(n*3),.36],[-.75,-.2,-.5],[.3,-.2,1],[.82,.12],[.1,.7],[0,-.04,-.03,0,.05,.03]),{b:.02*golpe_(B),dx:-.02,e:1.01});mez(b,con(ges([.53,.92,.30],[-.50,.46,.24],[-.25,-.1,-1],[.3,-.3,1],[.82,.10],[.1,.8],[0,.07,.16,0,.18,-.04]),{b:.06,e:.975,dx:.045,i:[-.03,.035,-.02]}),f);return b}]; // hechizo a la ruleta con la varita
   const brinco=(w,h=.26)=>Math.abs(S_(cl(w,0,2.8)/.7*Math.PI))*h;
   const FESTEJO=[(n,w)=>{const u=.06*S_(n*11);return ges([.36,1.20+u,.08],[-.36,1.20-u,.08],[-.1,.05,1],[.15,.1,1],[.07,.18],[.55,.35],[brinco(w),0,0,0,0,0])}, // salta con los brazos arriba
     (n,w)=>ges([.24,1.24,.10],[-.46,.46,.24],[-.1,.05,1],[.3,1,.2],[.07,.1],[.55,.4],[.05*Math.abs(S_(n*6)),0,0,-.05,0,0]), // da una vuelta
@@ -183,12 +204,26 @@ async function boot(){
     (n,w)=>{const c=S_(n*6),d=S_(n*6-1.5);return ges([.42,1.02+.13*c,.20],[-.42,1.02+.13*d,.20],[-.1,.1,1],[.1,.1,1],[.10,.10],[.5,.5],[.04*Math.abs(c),.06*(c-d),.05*c,-.03,0,-.05*(c-d)])}, // la ola
     (n,w)=>{const c=Math.cos(n*9),d=S_(n*9);return ges([.40+.09*c,1.06+.11*d,.20],CAD,[-.4,0,1],CP,[.96,.45],[.05,.3],[brinco(w,.14),-.04,.08*c,0,0,.05])}, // remolino con el puño
     (n,w)=>{const c=.5-.5*Math.cos(n*4.2);return ges([.10+.34*c,.64+.05*c,.37+.16*c],[-.10-.34*c,.64+.05*c,.37+.16*c],[-.1,.35+.65*c,-1+1.2*c],[.1,.35+.65*c,-1+1.2*c],[.10,.10],[.4,.4],[.03*c,0,0,.05*(1-c),0,0])}, // del corazón para ti
-    (n,w)=>{const c=S_(n*8.5);return ges(CADr,CAD,CPr,CP,[.45,.45],[.3,.3],[.05*Math.abs(c),.09*c,.10*c,0,0,-.08*c])}]; // menea la cadera
+    (n,w)=>{const c=S_(n*8.5);return ges(CADr,CAD,CPr,CP,[.45,.45],[.3,.3],[.05*Math.abs(c),.09*c,.10*c,0,0,-.08*c])}, // menea la cadera
+    // --- con cuerpo entero y accesorios ---
+    (n,w,B)=>{const u=(w/.78)%1,ai=w<3?S_(PI*cl((u-.22)/.62,0,1)):0,ca=w<3?golpe_(u):0;return con(ges([.46+.02*S_(n*37),mix(.66,1.14,ai)+.03*S_(n*33),mix(.38,.18,ai)],[-.46+.02*S_(n*35),mix(.66,1.14,ai)+.03*S_(n*31),mix(.38,.18,ai)],FR,FL,[.9,.9],[.1,.1],[.30*ai,0,0,-.06*ai,0,0]),{b:.075*ca,e:1+.035*ai-.045*ca,d:[.085*ai,.02*ai,0],i:[-.085*ai,.02*ai,0]})}, // pompones y salto abierto
+    (n,w,B)=>{const gi=w<.95?2*PI*pa(cl((w-.12)/.72,0,1)):0,k=golpe_(B),s=S_(PI*B),b=con(ges([.20,.62,.42],[-.20,.60,.42],[0,0,-1],[0,0,-1],[.4,.4],[.3,.3]),{e:1.02,i:[.02,.06,.02]});mez(b,con(ges([.36,.70+.03*k,.54],[-.36,.70+.03*k,.54],[-1,.1,0],[1,.1,0],[.9,.9],[.1,.1],[0,.05*s,.06*s,.06*k-.05,0,-.06*s],[1,1]),{b:.024*k,dx:.03*s,pit:-.07,d:[.03,0,.03]}),sm(w,.80,1.02));b[35]=gi;return b}, // gira, le caen las gafas y queda con toda la actitud
+    (n,w,B)=>{const ba=w<.34?S_(PI*cl(w/.34,0,1)):0,ai=S_(PI*cl((w-.30)/.72,0,1)),ca=w>.96?sm(w,.96,1.07)*Math.exp(-Math.max(0,w-1.07)*6):0,k=golpe_(B),b=con(ges([.50,mix(.40,1.10,ai),mix(.10,.16,ai)],[-.50,mix(.40,1.10,ai),mix(.10,.16,ai)],FR,FL,[.07,.07],[.8,.8],[.50*ai,0,0,-.10*ai+.08*ba,0,0]),{b:.10*ba+.09*ca,e:1+.05*ai-.05*ba-.06*ca,d:[.10*ai+.03*sm(w,.7,1.1),.03*ai,0],i:[-.10*ai-.03*sm(w,.7,1.1),.03*ai,0]});mez(b,con(ges([.34,1.14+.06*k,.26],[-.34,.50+.04*k,.36],[-.9,0,.4],[1,0,0],[.96,.96],[.05,.05],[.03*(1-k),-.04,.08,-.05,0,.04]),{b:.03*k,d:[.03,0,0],i:[-.03,0,0]}),sm(w,1.15,1.45));return b}, // salto de estrella, cae y celebra
+    (n,w,B)=>{const s=S_(PI*B),k=golpe_(B*2),q=sm(w,1.7,2.0);const b=con(ges([.50,.80+.10*s,.28],[-.50,.80-.10*s,.28],[-.1,.6,.8],[.1,.6,.8],[.10,.10],[.5,.5],[0,.05*s,.10*s,0,0,-.06*s]),{b:.02*k,lad:-.10*s,...zap(B*2),dx:.03*s,gy:.25*S_(PI*B*.5)});mez(b,con(ges([.44,1.16,.26],CAD,[-.9,-.2,-.2],CP,[.35,.45],[.3,.3],[0,-.05,.05,.07*S_(n*4),0,.10]),{b:.03,i:[-.02,.03,0],dx:-.02}),q);return b}, // baila con sombrero y saluda con él
+    (n,w,B)=>{const q=(w/.95)%2,f0=q%1,l0=q<1,be=[.10,.84,.47],ti=[.44,.88,.62],re=[.30,.56,.42],lado=(l,f)=>{const u=sm(f,.10,.30),v=sm(f,.38,.62),x=be.map((a,i)=>mix(mix(re[i],a,u),ti[i],v)),H=l?ges(x,CAD,[-.1,mix(.1,.95,v),mix(-1,.35,v)],CP,[.10,.45],[.3,.3],[0,-.04,.06*v,.05*u-.07*v,.08*v,.05]):ges(CADr,[-x[0],x[1],x[2]],CPr,[.1,mix(.1,.95,v),mix(-1,.35,v)],[.45,.10],[.3,.3],[0,.04,-.06*v,.05*u-.07*v,-.08*v,-.05]);return con(H,{b:.03*u*(1-v)+.012,e:1+.015*v,dx:(l?-.02:.02),pit:.08*v,...(l?{d:[0,.02*v,0]}:{i:[0,.02*v,0]})})};if(w<.95)return lado(1,f0);const H=lado(!l0,1);mez(H,lado(l0,f0),sm(f0,0,.34));return H}, // besos con corazones a un lado y al otro
+    (n,w,B)=>{const c=Math.cos(2*PI*B),s=S_(PI*B*.5);return con(ges([.46+.03*s,.82+.10*c,.44],[-.46+.03*s,.82-.10*c,.44],[-1,-.1,-.1],[1,-.1,-.1],[.9,.9],[.1,.1],[.05*Math.abs(S_(PI*B)),.05*s,.08*s,-.03,0,-.05*s]),{b:.03*golpe_(B),lad:-.10*s,gy:.45*S_(PI*B*.5),d:[0,.05*Math.max(0,S_(PI*B)),0],i:[0,.05*Math.max(0,-S_(PI*B)),0]})}]; // fiesta de maracas
+  // qué accesorio lleva cada movimiento
+  const ACS={2:'besos',18:'corazon',19:'varita',20:'megafono'},ACE={11:'tambor',18:'maraca',19:'pompon',20:'tambor',21:'mic',23:'varita'},ACF={18:'pompon',19:'gafas',21:'sombrero',22:'besos',23:'maraca'};
+  // el golpe de la música en cada instante: sigue la canción que suena
+  const ritmo=t=>{const f=(L,s)=>{const n=L.length;if(s<=L[0])return(s-L[0])/(L[1]-L[0]);if(s>=L[n-1])return n-1+(s-L[n-1])/(L[n-1]-L[n-2]);let a=0,b=n-1;while(b-a>1){const m=a+b>>1;L[m]<=s?a=m:b=m}return a+(s-L[a])/(L[b]-L[a])},q=song;if(!q?.s.B)return t*2.1;return q.m?.B&&t>TW+.1?f(q.m.B,t-TW-.1+q.m.h0):f(q.s.B,t-T0+q.s.h0)};
   // remate: cómo presenta el premio al final
   const CIERRE=[n=>PRESENTA,
     n=>ges([.35,.52+.01*S_(n*4),.52],CAD,[-1,.2,0],CP,[.95,.45],[.05,.3],[0,0,0,.03,0,.04],[-1,0]), // pulgar arriba
     n=>ges([.60,.44+.01*S_(n*3),.44],CAD,[-.3,-.9,.1],CP,[.6,.45],[.1,.3],[0,-.02,.06,.03,0,0],[1,0]), // lo señala
-    n=>ges([.62,.56+.01*S_(n*3),.36],[-.20,.50+.01*S_(n*3),.50],[-.2,1,.3],[.2,1,.2],[.10,.10],[.5,.5],[0,-.03,.07,0,0,-.03])]; // las dos manos
+    n=>ges([.62,.56+.01*S_(n*3),.36],[-.20,.50+.01*S_(n*3),.50],[-.2,1,.3],[.2,1,.2],[.10,.10],[.5,.5],[0,-.03,.07,0,0,-.03]), // las dos manos
+    n=>ges([.62,.58,.34],[-.47-.05*S_(n*6.5),.91,.30],[-.2,1,.35],FL,[.12,.07],[.55,.55],[0,-.02,.04,0,0,-.05]), // muestra el premio y dice chao con la otra
+    (n,t,B)=>{const b=PRESENTA.slice(),k=.5+.5*S_(n*1.5);mez(b,ges([.13,.60,.36],LADO,[0,0,-1],MU,[.10,.30],[.35,.35],[0,0,0,.06,0,.04]),pa(cl(k*2-.5,0,1)));return b}, // del corazón al premio
+    (n,t,B)=>{const c=Math.pow(Math.abs(S_(PI*B)),.7);return ges([.07+.14*c,.66,.44],[-.07-.14*c,.66,.44],[-1,.12,.05],[1,.12,.05],[.06,.06],[.2,.2],[0,0,0,0,0,.05*S_(PI*B*.5)])}]; // aplaude al ritmo
   // reacciones de la cara: [sonrisa, cejas, aa, ee, ih, oh, ou, aprieta, párpado, cabeza x, y, z, mira al cliente]
   const REAC=[n=>[0,0,0,0,0,0,0,0,0,0,0,0,0],
     n=>[-.55,.25,0,.05,0,0,0,.55,0,.02,.05*S_(n*5),0,0], // nervios: aprieta los labios
@@ -206,7 +241,11 @@ async function boot(){
     (n,w)=>[.05,.2,.26,.34,0,0,0,0,.06,-.07,0,0,0]]; // grita de alegría
   // ---------- Variedad ----------
   let ULT={};try{ULT=JSON.parse(localStorage.getItem('ruleta-ultima'))||{}}catch{}
-  const varia=()=>{const o={};for(const k in VARIA){const n=VARIA[k];let i=Math.floor(rnd()*n);if(i===ULT[k])i=(i+1+Math.floor(rnd()*(n-1)))%n;o[k]=i}ULT=o;try{localStorage.setItem('ruleta-ultima',JSON.stringify(o))}catch{}return o};
+  const varia=()=>{const o={};for(const k in VARIA){const n=VARIA[k];let i=Math.floor(rnd()*n);if(i===ULT[k])i=(i+1+Math.floor(rnd()*(n-1)))%n;o[k]=i}
+    // los movimientos con accesorios y cuerpo entero salen la mitad de las veces, y ahí la cámara abre para que se vean
+    for(const k of['saludo','espera','festejo'])if(rnd()<.35)o[k]=18+Math.floor(rnd()*6);if(ULT.saludo===o.saludo)o.saludo=(o.saludo+1)%24;if(ULT.espera===o.espera)o.espera=(o.espera+1)%24;if(ULT.festejo===o.festejo)o.festejo=(o.festejo+1)%24;if(o.espera===19&&o.festejo===18||o.espera===18&&o.festejo===23)o.festejo=20;
+    const ab=k=>VARIA[k]-3+Math.floor(rnd()*3);if(o.saludo>=18)o.saluda=ab('saluda');if(o.espera>=18){o.emocion=ab('emocion');o.nervio=ab('nervio')}if(o.festejo>=18){o.fiesta=ab('fiesta');o.final=rnd()<.5?1:4}
+    ULT=o;try{localStorage.setItem('ruleta-ultima',JSON.stringify(o))}catch{}return o};
   // ---------- Labios ----------
   // Cada letra tiene su forma de boca: [abre, estira, redondea]. Se reparten sobre la parte sonora de la voz.
   const BOCA={a:[.92,.25,0],e:[.55,.55,0],i:[.28,.85,0],o:[.60,0,.85],u:[.28,0,1],m:[0,.1,0],b:[0,.1,0],p:[0,.1,0],f:[.10,.3,0],v:[.04,.2,0],s:[.16,.5,0],z:[.16,.5,0],c:[.22,.3,0],t:[.20,.35,0],d:[.24,.3,0],n:[.22,.3,0],'ñ':[.22,.5,0],l:[.32,.3,0],r:[.28,.25,0],j:[.36,.2,0],g:[.32,.15,.1],k:[.30,.2,0],q:[.3,.2,0],x:[.24,.4,0],y:[.22,.6,0],w:[.24,0,.9]};
@@ -226,6 +265,20 @@ async function boot(){
     // la voz fuerte abre más la boca
     const E=s.env,j=Math.max(0,Math.floor(x/2)),so=Math.max(E[j]||0,E[j-1]||0,E[j+1]||0),v=.72+.42*Math.min(1,so*1.35);for(const i of[0,1,2,3,4,6])F3[i]*=v*(1-ci)*(1-.85*cf);F3[8]*=1-ci;F3[5]=ci;F3[7]=Math.max(F3[7]*.5,cf)*(1-ci);return F3}
   const speaking=t=>SEG.some(s=>t>=s.at&&t<s.at+s.d),mouth=t=>{const s=SEG.find(s=>t>=s.at&&t<s.at+s.d);if(!s)return 0;const x=(t-s.at)*50,i=Math.floor(x);return mix(s.env[i]||0,s.env[i+1]||0,x-i)};
+  const KS={},OR=V(),OD=V(),OI=V();
+  function accesorio(now,t,on,wt,va){for(const k in KS)KS[k]=0;const s=on?ACS[va.saludo]:0,e=on?ACE[va.espera]:0,f=on?ACF[va.festejo]:0,A=AC.A,mas=(k,v)=>{KS[k]=Math.max(KS[k]||0,v)},tr=t-T0;
+    const vs=s?sm(t,.30,.60)*(1-sm(t,T0-1.45,T0-1.15)):0,ve=e?sm(tr,1.0,1.35)*(1-(e===f?0:sm(t,TW-.10,TW+.08))):0,vf=f?sm(wt,f==='gafas'?.50:f===e?-1:.04,f==='gafas'?.80:f===e?-.9:.30)*(f==='gafas'||f==='sombrero'?1:1-sm(wt,2.75,3.0)):0;
+    if(s==='corazon'){const u=cl((t-2.62)/1.5,0,1);mas('corazon',sm(t,.35,.75)*(1-sm(u,.72,1)));A.corazon[0].position.set(.02+.25*u*u,.64+.03*Math.sin(now*3)+.10*u+.35*u*u,.52+2.1*u*u);A.corazon[0].rotation.set(0,.12*Math.sin(now*2)+u*6.283*sm(u,0,1),0)}else if(s&&s!=='besos')mas(s,vs);
+    if(e==='tambor'){mas('tambor',ve*(t>=TW+.08?0:1));mas('baqueta',ve*(t>=TW+.08?0:1))}else if(e)mas(e,wt>0&&e===f?0:ve);if(f&&f!=='besos'&&wt>-.1)mas(f,f===e?1-sm(wt,2.75,3.0):vf);
+    AC.sigue();
+    if(KS.megafono>.01){const g=A.megafono[0];G.B.hand_l.getWorldPosition(OR);AC.tr.updateWorldMatrix(true,false);AC.tr.worldToLocal(OR);g.position.set(OR.x-.05,OR.y+.13,OR.z+.02);g.rotation.set(-.12+.03*Math.sin(now*7),.82,0)}
+    if(KS.gafas>.01&&wt>0){const c=cl((wt-.50)/.32,0,1);A.gafas[0].position.y=.118+.55*(1-c)**2+.02*Math.exp(-Math.max(0,wt-.82)*9)*Math.cos((wt-.82)*30);A.gafas[0].rotation.z=.5*(1-c)}
+    AC.pon(KS);
+    // corazones
+    const be=f==='besos'&&wt>0,bs=s==='besos'&&t>.75&&t<4.2;if(be||bs){OD.set(.52,.72,.60);OI.set(-.52,.72,.60);G.torso.localToWorld(OD);G.torso.localToWorld(OI)}
+    AC.corazones(be?wt-.35:bs?t-.75:-1,be?2.0:.9,be?e0=>((e0+.35)/.95)%2<1?[OD,1]:[OI,-1]:bs?()=>[OD,1]:null);
+    // polvo mágico
+    G.g.updateWorldMatrix(true,true);const mg=e==='varita'?ve*(wt>0?0:1):s==='varita'?sm(t,2.40,2.60)*(1-sm(t,T0-1.9,T0-1.4)):0;AC.magia(now,mg,v2.set(WC.x-.1,WC.y+.1,.35))}
   function frame(now){
     const t=run?now-run.t0:-1,on=!!run,wt=on?t-TW:-1,va=on&&run.va||{};
     // giro
@@ -238,15 +291,20 @@ async function boot(){
     // chica
     const ex=on?sm(t,T0+.9,T0+DUR)*(wt<0?1:0):0,w=wt>0?sm(wt,0,.48):0,reach=on?sm(t,T0-.95,T0-.25):0,rel=on?sm(t,T0+.62,T0+1.30):0,q=on?rel*(1-w):0,fi=wt>0?sm(wt,2.65,3.30):0;
     // cada giro usa un saludo, una espera y un festejo distintos
-    const po=on?SALUDO[va.saludo||0](now,t):SALUDO[0](now,0);mez(po,TIRA,reach);if(on)mez(po,ESPERA[va.espera||0](now,ex),rel);if(wt>0){mez(po,FESTEJO[va.festejo||0](now,wt),w);mez(po,CIERRE[va.cierre||0](now),fi)}
+    const BT=ritmo(on?t:now),po=on?SALUDO[va.saludo||0](now,t,BT):SALUDO[0](now,0,BT);mez(po,TIRA,reach);if(on)mez(po,ESPERA[va.espera||0](now,ex,BT),rel);if(wt>0){mez(po,FESTEJO[va.festejo||0](now,wt,BT),w);mez(po,CIERRE[va.cierre||0](now,wt,BT),fi);if(fi){const q=S_(PI*BT),z=zap(BT);po[24]+=.022*q*fi;po[25]+=.018*golpe_(BT)*fi;po[17]+=.022*q*fi;po[18]+=.03*q*fi;po[21]-=.035*q*fi;po[28]+=(z.d?z.d[1]*.6:0)*fi;po[31]+=(z.i?z.i[1]*.6:0)*fi}}
+    // los movimientos de siempre también usan las piernas: al saltar recoge los pies y amortigua; al ladearse carga el peso en una pierna
+    {const vj=(k,a,b)=>k>=18?0:1,s0=on?vj(va.saludo||0)*(1-rel)*(1-reach):1,s1=on?vj(va.espera||0)*rel*(1-w):0,s2=wt>0?vj(va.festejo||0)*w*(1-fi):0,k=s0+s1+s2;if(k>.01){const la=cl(po[17],-.12,.12),h=po[16];po[24]-=la*.30*k;po[33]+=la*.7*k;po[27+1]+=Math.max(0,la)*.35*k;po[30+1]+=Math.max(0,-la)*.35*k;
+      if(s2>0){const f=FESTEJO[va.festejo||0],al=Math.max(...[-.26,-.13,0,.13,.26].map(d=>f(now+d,Math.max(.01,wt+d),BT)[16]));if(al>.03){const u=h/al,c=(1-u)**2*Math.min(1,al/.12)*s2;po[25]+=.055*c;po[26]+=(.03*u-.035*c)*s2;po[28]+=.05*u*Math.min(1,al/.15)*s2;po[31]+=.035*u*Math.min(1,al/.15)*s2}}
+      po[25]+=.010*(1-Math.cos(now*2.4))*.5*k}}
+    if(on){const j=Math.sin(PI*sm(t,T0-.15,T0+.75));po[25]+=.045*j;po[26]-=.02*j;po[24]+=.03*j;po[28]*=1-reach*(1-rel)} // al jalar la ruleta se impulsa con las piernas
     const ra=on?REAC[va.reaccion||0](now):F13,rb=wt>0?GOZO[va.gozo||0](now,wt):F13,pe=on&&wt<0?sm(t,T0+1.3,T0+2.0)*(1-sm(t,TW-.12,TW)):0,pf=wt>0?sm(wt,.02,.22)*(1-sm(wt,2.9,3.4)):0,X_=i=>ra[i]*pe+rb[i]*pf;
     const hop=wt>0?po[16]*(1-fi):0,vuelta=wt>0&&va.festejo===1?Math.PI*2*sm(wt,.1,1.15):0;
     G.g.position.y=.01+po[16]+PJ.alto;G.g.position.x=PJ.x-.16*Math.sin(Math.PI*cl(vuelta/6.2832,0,1));
-    G.g.rotation.y=(on?mix(mix(.12,.42,reach),pl==='emocion'&&va.emocion?-.12:.38,rel)*(1-w)+.22*w:.14+.04*Math.sin(now*.9))+vuelta;
-    G.torso.rotation.set(0,po[18],po[17]+(on?(-.1*reach*(1-rel)-.12*sm(t,T0,T0+.4)*(1-rel))*(1-w):.022*Math.sin(now*1.7)));G.torso.scale.y=1+.008*Math.sin(now*2.4);
+    G.g.rotation.y=(on?mix(mix(.12,.50,reach),pl==='emocion'&&va.emocion?-.12:.38,rel)*(1-w)+.22*w:.14+.04*Math.sin(now*.9))+vuelta+po[35];{const q=G.pier;q.x=po[24];q.baja=po[25];q.est=po[26];for(let i=0;i<3;i++){q.d[i]=po[27+i];q.i[i]=po[30+i]}q.lad=po[33];q.gir=po[34]}
+    G.torso.rotation.set(po[36],po[18],po[17]+(on?(-.1*reach*(1-rel)-.12*sm(t,T0,T0+.4)*(1-rel))*(1-w):.022*Math.sin(now*1.7)));G.torso.scale.y=1+.008*Math.sin(now*2.4);
     G.g.updateMatrixWorld(true);
     const gA=PJ.gA*Math.PI/180+Math.min(ang-(on?run.a0:0),.40);v1.set(WC.x+Math.cos(gA)*(RW+.02)-.012,WC.y+Math.sin(gA)*(RW+.02)-.115,.20);G.torso.worldToLocal(v1);
-    const ag=reach*(1-(on?sm(t,T0+.10,T0+.62):0))*(1-w),r=V(po[0],po[1],po[2]).lerp(v1,ag).add(V(.16,.0,.34).multiplyScalar(on?Math.sin(Math.PI*sm(t,T0+.02,T0+.72))*(1-w):0)),l=V(po[3],po[4],po[5]);
+    const ag=reach*(1-(on?sm(t,T0+.10,T0+.62):0))*(1-w),r=V(po[0],po[1],po[2]).lerp(v1,ag).add(V(.16,.0,.34).multiplyScalar(on?(Math.sin(Math.PI*sm(t,T0+.02,T0+.72))+.75*Math.sin(Math.PI*sm(t,T0-.95,T0-.32)))*(1-w):0)),l=V(po[3],po[4],po[5]);
     {const f=(q,s)=>{const u=sm(q.y,.18,.55);return V(s*mix(.62,.55,u),mix(-.1,-1,u),mix(-1,-.34,u))};pR.copy(f(r,1)).lerp(V(.35,-.35,-.9),reach*(1-(on?sm(t,T0+.60,T0+1.15):0))*(1-w));pL.copy(f(l,-1))}
     const pz=()=>{pal.z+=Math.max(0,.75-pal.length())}; // al pasar de una palma a la contraria, gira por el frente y no de golpe
     pal.set(po[6],po[7],po[8]);pz();G.R(r,pR,pal,po[12],po[14],po[22]);pal.set(po[9],po[10],po[11]);pz();G.L(l,pL,pal,po[13],po[15],po[23]);
@@ -256,6 +314,7 @@ async function boot(){
     {const p=now%3.4,quieto=on&&(Math.abs(t-T0)<1||t>TW-1.2)&&wt<3.2,pes=quieto?0:Math.exp(-(((p-.09)/.052)**2)),fel=wt>0?sm(wt,0,.25)*(1-sm(wt,2.9,3.4)):0,sor=on&&wt<0?sm(t,T0+4.2,T0+5):0; // ojos y boca
     mira.copy(cam.position);if(on&&wt<0)mira.lerp(v2.set(WC.x+.9,WC.y+.1,.2),reach*(t<T0+1.7||t>T0+3.4?1:.0));else if(wt>.5&&wt<1.9)mira.lerp(hold.position,.10);mira.lerp(cam.position,cl(X_(12),0,1));mira.x+=.05*Math.sin(now*.9);
     const f=on?forma(t):F3,h=on?cl(SEG.reduce((m,q)=>Math.max(m,Math.min((t-q.at+.10)/.10,(q.at+q.d+.16-t)/.16)),0),0,1):0;for(let i=0;i<5;i++)bk[i]=h*f[i];bk[0]+=(1-h)*fel*.34;bk[1]+=(1-h)*.50*fel;for(let i=0;i<5;i++)bk[i]=Math.max(0,bk[i]+(1-h)*X_(2+i));const re=h?Math.min(1,f[3]+f[4]):0;G.gesto(Math.max(pes,.03,.05*fel,X_(8)),bk,mix(Math.max(0,X_(0)+mix(mix(.74,.60,sor),.80,fel)),mix(.42,.70,fel)*(1-.9*re)*(1-.55*f[5]),h),mira,.48+.40*fel+.35*sor+(h?.22*lv:0)+X_(1),h?f[5]:Math.max(0,X_(7)),h?f[6]:0,h?f[7]:0,h?f[8]:0)}
+    accesorio(now,t,on,wt,va);
     // premio
     const open=wt>0?back((wt-.25)/.5):0;lid.position.set(.62*open,wt>0?Math.sin(cl((wt-.25)/.7,0,1)*Math.PI)*.75-.52*sm(wt,.55,.95):0,-.35*open);lid.rotation.z=-1.9*sm(wt,.25,.95);
     if(!on||wt<=0){lid.rotation.z=0}gb.rotation.z=on&&u>.55&&wt<0?.035*Math.sin(now*38)*u:0;gb.scale.y=1+(on&&wt<0?.02*Math.sin(now*12)*u:0);
@@ -286,7 +345,7 @@ async function boot(){
   async function clip(k){const i=VI&&VI[k];if(!i||!ac)return null;const b=await pack(i[0]);if(!b)return null;const a=await ac.decodeAudioData(b.slice(i[1],i[1]+i[2])),d=a.getChannelData(0),n=Math.floor(a.sampleRate/50),env=[];for(let j=0;j<d.length;j+=n){let s=0;for(let q=j;q<Math.min(d.length,j+n);q++)s+=d[q]*d[q];env.push(Math.sqrt(s/n))}const mx=Math.max(...env,.001);const E=env.map(x=>x/mx);return{a,env:E,d:a.duration,K:LAB?.[k]||labios(k,E)}}
   // cada giro escoge un saludo, un ánimo, un suspenso, una felicitación, una forma de anunciar el premio y una despedida (herramientas/voz_google.py, MAS)
   const fr=(k,i)=>i&&VI[`_${k}${i+1}`]?`_${k}${i+1}`:'_'+k;
-  async function lines(name,id,va={}){id=ITEMS[id]?.voz||id;try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola',fr('gracias',va.gracias),fr('gira',va.gira),va.felic?fr('felic',va.felic):n&&VI[n+'2']?n+'2':'_felic',va.premio&&VI['_q-'+id]?'_q-'+id:'_p-'+id,fr('fin',va.fin),VI['_emo'+((va.emo||0)+1)]&&va.nervio!=null?'_emo'+((va.emo||0)+1):''].map(clip));if(c.some((x,i)=>!x&&i!==4&&i!==6))return null;return c}catch{return null}}
+  async function lines(name,id,va={}){id=ITEMS[id]?.voz||id;try{if(!VI)await Promise.race([VIP,new Promise(r=>setTimeout(r,5000))]);let n=nameKey(name);if(n&&!await Promise.race([pack(VI[n+'1'][0]),new Promise(r=>setTimeout(r,2500))]))n='';const c=await Promise.all([n?n+'1':'_hola',fr('gracias',va.gracias),fr('gira',va.gira),va.felic?fr('felic',va.felic):n&&VI[n+'2']?n+'2':'_felic',va.premio===2&&VI['_r-'+id]?'_r-'+id:va.premio&&VI['_q-'+id]?'_q-'+id:'_p-'+id,fr('fin',va.fin),VI['_emo'+((va.emo||0)+1)]&&va.nervio!=null?'_emo'+((va.emo||0)+1):''].map(clip));if(c.some((x,i)=>!x&&i!==4&&i!==6))return null;return c}catch{return null}}
   const coro=(q,at)=>SEG.push({a:null,canta:1,K:q.K,env:q.env,at:at-.05,d:q.h1-q.h0+.1});
   const layout=c=>{SEG=[];const xm=song?.m?3.55:0;if(!c){plan(2,5.6+xm);if(song){coro(song.s,T0);if(xm)coro(song.m,TW+.1)}return}const put=(x,at)=>{SEG.push({...x,at});return at+x.d};let e=put(c[0],.35);e=put(c[1],e+.1);const t0=e+.2;let w=.2+xm+c[3].d+.12;const wp=w;if(c[4])w+=c[4].d+.35;const wf=w;w+=c[5].d;plan(t0,w+.9);if(song){coro(song.s,T0);if(xm)coro(song.m,TW+.1)}else{const g0=put(c[2],T0+1.75);if(c[6]){const e0=Math.max(T0+4.55,g0+.12);if(e0+c[6].d<TW+.05)put(c[6],e0)}}put(c[3],TW+.2+xm);if(c[4])put(c[4],TW+wp);put(c[5],TW+wf)};
   const speak=o=>{for(const s of SEG){if(!s.a)continue;const b=ac.createBufferSource();b.buffer=s.a;b.connect(vox);b.start(o+s.at);mus.gain.setTargetAtTime(.3,o+s.at-.08,.05);mus.gain.setTargetAtTime(1,o+s.at+s.d,.12)}};
@@ -374,7 +433,7 @@ async function boot(){
   $('nom').addEventListener('input',()=>{const v=$('nom').value,k=nameKey(v);if(k)pack(VI[k+'1'][0]);$('voz').textContent=nk(v).length>2&&VI?(k?'La chica dirá su nombre.':'La chica saludará sin decir el nombre.'):''});
   const clock=()=>performance.now()/1000;
   G.faces.forEach(t=>R.initTexture(t));$('load').remove();$('stage').append(R.domElement);R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Ruleta de premios en 3D con una chica de Droguerías Los Andes');$('go').disabled=false;
-  if(self.__test){self.__api={G,medir:(w,h)=>R.setSize(w,h,false),score:(o,v)=>score(o,v),escogeCancion,cancionYa:()=>song&&[song.s.n,!!song.m],speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,NIVELES,ponNivel:n=>{nivel=n},slice,pick,T0,DUR,TW,END};return}
+  if(self.__test){self.__api={G,plan,medir:(w,h)=>R.setSize(w,h,false),score:(o,v)=>score(o,v),escogeCancion,cancionYa:()=>song&&[song.s.n,!!song.m],speak:o=>speak(o),layout,lines,audio,SEGS:()=>SEG,times:()=>[T0,TW,END],frame,begin,ITEMS,SL,NIVELES,ponNivel:n=>{nivel=n},slice,pick,T0,DUR,TW,END};return}
   R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();self.falla?.('memoria')});
   // si el celular va lento, baja sombras y luego tamaño
   let ft0=0,fn=0,lvl=0;const pace=n=>{if(run&&!run.done||lvl>1){fn=0;return}if(!fn){ft0=n}if(++fn>35){const f=(fn-1)/(n-ft0);fn=0;if(f<24){lvl++;sun.castShadow=false;lvl=2}else if(f>27)lvl=2}};

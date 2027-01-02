@@ -17,7 +17,7 @@ async function cargar(cual){
   return[G,h._]}
 const tex=(f,al)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.premultiplyAlpha=false;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error('textura '+f));i.src='tex/'+f+(al?'.webp':'.jpg')+'?v=16'});
 // Personajes: 'chica' (persona real), 'peli' (tipo película) y 'mini' (muñequita). f: tamaño · alto: cuánto sube · x: dónde se para · gA: por dónde agarra la ruleta · leja, dy, dx: ajuste de cámara en primeros planos
-export const PERSONAJES={chica:{f:1,alto:0,x:-1.2,gA:158,leja:1,dy:0},peli:{f:.90,alto:-.163,x:-1.17,gA:176,leja:1.30,dy:-.13,muneca:1},mini:{f:.86,alto:-.25,x:-1.10,gA:187,leja:1.62,dy:-.20,banco:.45,muneca:1}};
+export const PERSONAJES={chica:{f:1,alto:0,x:-1.2,gA:158,leja:1,dy:0},peli:{f:.90,alto:-.163,x:-1.17,gA:176,leja:1.30,dy:-.13,muneca:1},mini:{f:.86,alto:-.25,x:-1.10,gA:208,leja:1.62,dy:-.20,banco:.45,muneca:1}};
 export async function makeGirl(logo,cual='chica'){const doll=cual!=='chica';
   const nom=doll?[]:['piel','polo','jean','zapa','ojos','dien','leng'],nal=doll?['icom']:['pest','ceja','pelo','icom'],[[G,H],...ts]=await Promise.all([cargar(cual),...nom.map(f=>tex(f)),...nal.map(f=>tex(f,1))]),X={};[...nom,...nal].forEach((k,i)=>X[k]=ts[i]);
   const g=new T.Group,cu=new T.Group;cu.scale.setScalar(ESC);g.add(cu);
@@ -100,13 +100,26 @@ export async function makeGirl(logo,cual='chica'){const doll=cual!=='chica';
     up.quaternion.copy(q1.invert()).multiply(QU);lo.quaternion.copy(QU).invert().multiply(mu);ha.quaternion.copy(mu).invert().multiply(ma);dedos(l,o.cur,o.abr,o.modo)}
   const J={};H.gestos.forEach((n,i)=>J[n]=i);const pone=(n,v)=>caras.forEach(c=>c[J[n]]=v);
   const memo={},guarda=l=>(m,pole,pal,cur=.22,abr=.5,modo=0)=>{brazo[l]={g:memo[l],t:m.clone(),pole:pole.clone(),pal:pal.clone(),cur,abr,modo,dobla:0}};
-  return{ligero,cfg:PERSONAJES[cual],B,g,torso,head,tail,faces:Object.values(X),L:guarda('r'),R:guarda('l'),
+  // ---- piernas ---- pier: cadera [x, baja, z], pies [x,y,z] (d: a la derecha de la pantalla), ladeo y giro de cadera, estira (aplasta o alarga). Los pies quedan plantados donde deben y las rodillas se doblan solas.
+  const pier={x:0,baja:0,z:0,d:[0,0,0],i:[0,0,0],lad:0,gir:0,est:1,pit:0},cuP=cu.position.clone(),cuS=cu.scale.clone(),uu=V(),ww=V(),hh=V(),kk=V(),qA=Q(),qB=Q(),qP=Q();
+  const pierna=(l,f)=>{const th=B['thigh_'+l],ca=B['calf_'+l],fo=B['foot_'+l],ox=f[0]-pier.x,oy=f[1]+pier.baja,oz=f[2]-pier.z;if(Math.abs(ox)+Math.abs(oy)+Math.abs(oz)+Math.abs(pier.lad)+Math.abs(pier.gir)<1e-5)return;
+    // la pierna parte de su apoyo normal
+    const T0=base_[l],A_=ca.position.length(),B_=fo.position.length();qP.copy(B.pelvis.quaternion).normalize();hh.copy(th.position).applyQuaternion(qP);uu.copy(T0.p).add(ww.set(ox,oy,oz)).sub(hh);const D=Math.min(uu.length(),(A_+B_)*.9995),x=(A_*A_-B_*B_+D*D)/(2*D),h=Math.sqrt(Math.max(0,A_*A_-x*x));uu.normalize();
+    kk.set((l==='l'?1:-1)*.10+Math.max(-1,Math.min(1,f[0]*3)),0,1).addScaledVector(uu,-kk.dot(uu)).normalize();const kn=V().copy(hh).addScaledVector(uu,x).addScaledVector(kk,h),an=V().copy(hh).addScaledVector(uu,D);
+    const gi=(o,de,a_,b_)=>{const Y0=V().copy(de).normalize(),Y1=V().copy(b_).sub(a_).normalize(),X0=V(1,0,0),f0=marco(Q(),Y0,V(0,0,1)),f1=marco(Q(),Y1,kk);return o.copy(f1).multiply(f0.invert())};
+    gi(qA,ca.position,hh,kn);gi(qB,fo.position,kn,an);th.quaternion.copy(qP).invert().multiply(qA);ca.quaternion.copy(qA).invert().multiply(qB);
+    qA.copy(qB).invert();qB.copy(T0.q).premultiply(q3.setFromAxisAngle(ww.set(1,0,0),Math.min(.7,Math.max(0,f[1])*4.2)));fo.quaternion.copy(qA).multiply(qB)},base_={l:{p:V(),q:Q()},r:{p:V(),q:Q()}};
+  const piernas=()=>{const q=Q(),v=V();for(const l of['l','r']){const th=B['thigh_'+l],ca=B['calf_'+l],fo=B['foot_'+l],b0=base_[l];q.copy(B.pelvis.quaternion);b0.p.copy(th.position).applyQuaternion(q);q.multiply(th.quaternion);b0.p.add(v.copy(ca.position).applyQuaternion(q));q.multiply(ca.quaternion);b0.p.add(v.copy(fo.position).applyQuaternion(q));b0.q.copy(q).multiply(fo.quaternion)}
+    const pe=B.pelvis.quaternion;if(pier.lad||pier.gir){const d=q3.setFromEuler(E.set(0,pier.gir,pier.lad)).clone();pe.premultiply(d);B.spine_01.quaternion.premultiply(d.invert())}pierna('l',pier.d);pierna('r',pier.i);
+    const e=pier.est,an=1/Math.sqrt(e);cu.scale.set(cuS.x*an,cuS.y*e,cuS.z*an);cu.position.set(cuP.x+pier.x*ESC,cuP.y-pier.baja*ESC+.452*cuS.y*(1-e),cuP.z+pier.z*ESC)};
+  return{ligero,pier,cu,ESC,cfg:PERSONAJES[cual],B,g,torso,head,tail,faces:Object.values(X),L:guarda('r'),R:guarda('l'),
     // labios: aa,ee,ih,oh,ou de 0 a 1 · par: párpado · son: sonrisa · mira: punto del mundo
     gesto(par,boca,son,mira,ceja=0,ap=0,man=0,efe=0,le=0){pone('mandi',man);if(doll){pone('efe',efe);pone('lengua',le)}
       pone('blink',doll?Math.min(1,par*1.05):par*1.22);if(par_)par_.value=Math.min(1,par*1.05);['aa','ee','ih','oh','ou'].forEach((n,i)=>pone(n,boca[i]));pone('smile',son);pone('cejas',ceja);pone('aprieta',ap);pone('abre',(doll?.9:.10)*(1-par));
       torso.updateMatrix();const r=torso.rotation;giraA('pelvis',0,0,.035-r.z*.12);giraA('spine_01',.02+r.x*.3,r.y*.3,-.045+r.z*.4);giraA('spine_02',r.x*.35,r.y*.35,-.01+r.z*.4);giraA('spine_03',-.02+r.x*.35,r.y*.35,.02+r.z*.32);B.spine_03.scale.setScalar(1);
       // apoyo en una pierna, la otra suelta
       giraA('thigh_l',-.02,0,-.135);giraA('calf_l',.03,0,.02);giraA('foot_l',-.01,.10,.08);giraA('thigh_r',-.20,-.05,.03);giraA('calf_r',.34,0,.03);giraA('foot_r',-.13,-.25,-.09);
+      if(doll)piernas();
       const h=head.rotation;giraA('neck_01',h.x*.4,h.y*.4,h.z*.4+.01);giraA('head',h.x*.6,h.y*.6,h.z*.6);
       g.updateWorldMatrix(true,false);cu.updateMatrixWorld(true);{const P0=V(),P1=V();cu.updateWorldMatrix(true,true);B.pelvis.getWorldPosition(P0);B.spine_03.getWorldPosition(P1);cu.worldToLocal(P0);cu.worldToLocal(P1);EJ[0]=P0.x-W0.pelvis.x;EJ[1]=P1.x-W0.spine_03.x;EJ[2]=P0.z-W0.pelvis.z;EJ[3]=P1.z-W0.spine_03.z;const x=meta('l'),y=meta('r');separa(x,y);gira(x);gira(y)}
       const o=B.eye_l.parent;o.updateWorldMatrix(true,false);lk.copy(mira);o.worldToLocal(lk);if(iris){const y=(W0.eye_l.y-W0.head.y),dz=lk.z-(W0.eye_l.z-W0.head.z);iris.value.set(cl(Math.atan2(lk.x,dz)*.30,-.10,.10),cl(Math.atan2(lk.y-y,dz)*.30,-.07,.07))}else for(const n of['eye_l','eye_r']){const P=B[n].position;B[n].rotation.set(cl(-Math.atan2(lk.y-P.y,Math.hypot(lk.x-P.x,lk.z-P.z)),-.22,.22),cl(Math.atan2(lk.x-P.x,lk.z-P.z),-.30,.30),0)}
